@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { detectMelody, musicXML, scoreMelody, writtenPitch } from './engine.mjs';
+
+function melody(rate, events, duration = 4, noise = 0) {
+  let seed = 312844;
+  const sample = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return 2 * seed / 0xffffffff - 1; };
+  const result = Float32Array.from({ length: duration * rate }, () => sample() * noise);
+  for (const [midi, start, length] of events) {
+    const f = 440 * 2 ** ((midi - 69) / 12);
+    for (let i = 0; i < Math.floor(rate * length); i++) {
+      const t = i / rate;
+      const env = Math.min(1, t * 160, (length - t) * 125);
+      result[Math.round(start * rate) + i] += env * (0.24 * Math.sin(2 * Math.PI * f * t) + 0.08 * Math.sin(4 * Math.PI * f * t));
+    }
+  }
+  return result;
+}
+
+const phrase = [[60, .13, .48], [64, .63, .47], [67, 1.13, .47], [64, 1.88, .23], [66, 2.13, .94]];
+for (const rate of [24000, 44100, 48000, 96000]) {
+  const notes = await detectMelody(melody(rate, phrase, 4, .008), rate);
+  assert.deepEqual(notes.map(note => note.midi), phrase.map(([midi]) => midi));
+  for (let i = 0; i < notes.length; i++) assert.ok(Math.abs(notes[i].start - phrase[i][1]) < .06);
+  const score = scoreMelody(notes, { bpm: 120, grid: 2, transpose: 2 });
+  assert.deepEqual(score.events.map(event => event.midi), [62, 66, 69, 66, 68]);
+  assert.deepEqual(score.events.map(event => event.start), [0, 4, 8, 14, 16]);
+  assert.equal(score.clef, 'G');
+  assert.ok(score.measures[0].some(note => note.midi === null));
+  assert.match(musicXML(score), /<pitch><step>F<\/step><alter>1<\/alter><octave>4<\/octave>/);
+}
+
+const bassInput = [[28, .15, .52], [28, .74, .48], [33, 1.27, .51]];
+const bass = await detectMelody(melody(48000, bassInput, 2), 48000);
+assert.deepEqual(bass.map(note => note.midi), [28, 28, 33]);
+assert.equal(scoreMelody(bass).clef, 'F');
+assert.match(musicXML(scoreMelody(bass)), /<clef><sign>F<\/sign><line>4<\/line><\/clef>/);
+
+assert.deepEqual(await detectMelody(new Float32Array(24000), 24000), []);
+assert.deepEqual(await detectMelody(melody(24000, [], 1, .008), 24000), []);
+assert.deepEqual(await detectMelody(melody(24000, phrase), 24000, { cancelled: () => true }), []);
+await assert.rejects(() => detectMelody(new Float32Array(31 * 8000), 8000), /30 seconds/);
+assert.throws(() => scoreMelody(bass, { bpm: 0 }), /settings/);
+assert.deepEqual(writtenPitch(25), { step: 'C', alter: 1, octave: 1 });
+
+const tied = scoreMelody([{ midi: 60, start: 0, end: 2.25 }, { midi: 65, start: 2.5, end: 3 }], { bpm: 120, grid: 2 });
+assert.equal(tied.measures.length, 2);
+assert.equal(tied.measures[0].at(-1).tieStart, true);
+assert.equal(tied.measures[1][0].tieStop, true);
+assert.ok(tied.measures.every(measure => measure.reduce((total, note) => total + note.size, 0) === 16));
+assert.match(musicXML(tied), /<tie type="start"\/>.*<notations><tied type="start"\/>/);
+const edited = scoreMelody([{ midi: 61, start: .65, end: 1.9 }], { bpm: 120, beats: 3, origin: .15 });
+assert.equal(edited.events[0].start, 4);
+assert.equal(edited.measures[0][0].midi, null);
+assert.equal(edited.measures[0].at(-1).tieStart, true);
+assert.equal(edited.measures[1][0].tieStop, true);
+assert.ok(edited.measures.every(measure => measure.reduce((total, note) => total + note.size, 0) === 12));
+assert.match(musicXML(edited), /<beats>3<\/beats><beat-type>4<\/beat-type>/);
+assert.equal(scoreMelody([], { beats: 2 }).measures.length, 0);
+assert.throws(() => scoreMelody(bass, { beats: 0 }), /settings/);
+console.log('Transcription, repeated bass notes, noisy input, silence, cancellation, rhythm, transposition, clefs and MusicXML passed.');
