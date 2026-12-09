@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
-import { detectMelody, musicXML, scoreMelody, writtenPitch } from './engine.mjs';
+import { detectMelody, musicXML, recordingLimit, scoreMelody, writtenPitch } from './engine.mjs';
+import { diatonicMidi, estimateKey, estimateRhythm, keyChoices, tabPosition, tabTunings } from './arrangement.mjs';
 
 function melody(rate, events, duration = 4, noise = 0) {
   let seed = 312844;
   const sample = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return 2 * seed / 0xffffffff - 1; };
   const result = Float32Array.from({ length: duration * rate }, () => sample() * noise);
-  for (const [midi, start, length] of events) {
+  for (const [midi, start, length, accent = 1] of events) {
     const f = 440 * 2 ** ((midi - 69) / 12);
     for (let i = 0; i < Math.floor(rate * length); i++) {
       const t = i / rate;
       const env = Math.min(1, t * 160, (length - t) * 125);
-      result[Math.round(start * rate) + i] += env * (0.24 * Math.sin(2 * Math.PI * f * t) + 0.08 * Math.sin(4 * Math.PI * f * t));
+      result[Math.round(start * rate) + i] += accent * env * (0.24 * Math.sin(2 * Math.PI * f * t) + 0.08 * Math.sin(4 * Math.PI * f * t));
     }
   }
   return result;
@@ -38,7 +39,7 @@ assert.match(musicXML(scoreMelody(bass)), /<clef><sign>F<\/sign><line>4<\/line><
 assert.deepEqual(await detectMelody(new Float32Array(24000), 24000), []);
 assert.deepEqual(await detectMelody(melody(24000, [], 1, .008), 24000), []);
 assert.deepEqual(await detectMelody(melody(24000, phrase), 24000, { cancelled: () => true }), []);
-await assert.rejects(() => detectMelody(new Float32Array(31 * 8000), 8000), /30 seconds/);
+await assert.rejects(() => detectMelody(new Float32Array((recordingLimit + 1) * 8000), 8000), /five minutes/);
 assert.throws(() => scoreMelody(bass, { bpm: 0 }), /settings/);
 assert.deepEqual(writtenPitch(25), { step: 'C', alter: 1, octave: 1 });
 
@@ -57,4 +58,38 @@ assert.ok(edited.measures.every(measure => measure.reduce((total, note) => total
 assert.match(musicXML(edited), /<beats>3<\/beats><beat-type>4<\/beat-type>/);
 assert.equal(scoreMelody([], { beats: 2 }).measures.length, 0);
 assert.throws(() => scoreMelody(bass, { beats: 0 }), /settings/);
-console.log('Transcription, repeated bass notes, noisy input, silence, cancellation, rhythm, transposition, clefs and MusicXML passed.');
+
+for (const [bpm, beats] of [[85, 3], [96, 4], [132, 2]]) {
+  const pulse = 60 / bpm;
+  const accented = Array.from({ length: 24 }, (_, i) => ({ midi: 60, start: i * pulse, end: (i + .72) * pulse, accent: i % beats === 0 ? 1 : .35 }));
+  assert.deepEqual(estimateRhythm(accented), { bpm, beats });
+  assert.equal(estimateRhythm(accented.map(note => ({ ...note, accent: 1 }))).beats, null);
+}
+assert.deepEqual(estimateRhythm([]), { bpm: null, beats: null });
+const fScale = [65, 67, 69, 70, 72, 74, 76, 77].map((midi, i) => ({ midi, start: i, end: i + (i % 4 === 0 || i === 7 ? 1.2 : .4) }));
+const fMajor = keyChoices.find(key => key.name === 'F major');
+assert.equal(estimateKey(fScale), fMajor);
+assert.equal(estimateKey(fScale.slice(0, 2)), null);
+assert.deepEqual(writtenPitch(70, fMajor), { step: 'B', alter: -1, octave: 4 });
+assert.equal(diatonicMidi(4 * 7 + 6, fMajor), 70);
+const flatXML = musicXML(scoreMelody(fScale, { keyId: fMajor.id }));
+assert.match(flatXML, /<key><fifths>-1<\/fifths><mode>major<\/mode><\/key>/);
+assert.match(flatXML, /<step>B<\/step><alter>-1<\/alter><octave>4<\/octave>/);
+
+assert.deepEqual(tabPosition(64, tabTunings.guitar), { string: 1, fret: 0 });
+assert.deepEqual(tabPosition(64, tabTunings.guitar, null, 2), { string: 2, fret: 5 });
+const tabScore = scoreMelody([{ midi: 64, start: 0, end: 3, sourceIndex: 7, string: 2 }], { format: 'guitar', bpm: 120 });
+assert.equal(tabScore.measures[1][0].sourceIndex, 7);
+assert.match(musicXML(tabScore), /<staff-tuning line="1"><tuning-step>E<\/tuning-step><tuning-octave>2<\/tuning-octave>/);
+assert.match(musicXML(tabScore), /<technical><string>2<\/string><fret>5<\/fret><\/technical>/);
+assert.match(musicXML(scoreMelody(bass, { format: 'bass' })), /<staff-lines>4<\/staff-lines>/);
+assert.throws(() => musicXML(scoreMelody(bass, { format: 'guitar' })), /outside the TAB range/);
+
+const longPhrase = Array.from({ length: 600 }, (_, i) => [60 + i % 6, i * .5 + .03, .37, i % 3 === 0 ? 1 : .4]);
+const longNotes = await detectMelody(melody(8000, longPhrase, recordingLimit), 8000);
+assert.deepEqual(longNotes.map(note => note.midi), longPhrase.map(([midi]) => midi));
+assert.deepEqual(estimateRhythm(longNotes), { bpm: 120, beats: 3 });
+const longScore = scoreMelody(longNotes, { bpm: 120 });
+assert.equal(longScore.measures.length, 150);
+assert.ok(longScore.events.at(-1).time > 299);
+console.log('Transcription, five-minute audio, tempo/meter, key spelling, tablature, ties and MusicXML passed.');

@@ -1,10 +1,11 @@
 import { makeDetector, noteName } from './pitch.mjs';
+import { keyChoices, spellPitch, tabPosition, tabTunings } from './arrangement.mjs';
 
-export const recordingLimit = 30;
+export const recordingLimit = 300;
 
 export async function detectMelody(samples, rate, { minimum = 38, onProgress = () => {}, cancelled = () => false } = {}) {
   if (!Number.isFinite(rate) || rate < 8000 || rate > 192000 || !samples.length) throw new Error('No usable audio was decoded.');
-  if (samples.length > rate * recordingLimit) throw new Error('Choose an audio clip of 30 seconds or less.');
+  if (samples.length > rate * recordingLimit) throw new Error('Choose an audio clip of five minutes or less.');
   const stride = Math.max(1, Math.floor(rate / 12000));
   const maxLag = Math.ceil(rate / stride / minimum);
   const window = (Math.max(maxLag * 2, 512) + maxLag + 2) * stride;
@@ -63,7 +64,8 @@ export async function detectMelody(samples, rate, { minimum = 38, onProgress = (
     }
   }
   return segments.map(segment => ({ midi: segment.midi, start: segment.first * hop / rate,
-    end: Math.min(samples.length, segment.last * hop) / rate }));
+    end: Math.min(samples.length, segment.last * hop) / rate,
+    accent: Math.max(...levels.slice(segment.first, Math.min(segment.last, segment.first + 10))) / highest }));
 }
 
 const durations = [
@@ -71,61 +73,74 @@ const durations = [
   [4, 'quarter', 0], [3, 'eighth', 1], [2, 'eighth', 0], [1, '16th', 0]
 ];
 
-export function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto', beats = 4, origin = notes[0]?.start ?? 0 } = {}) {
+export function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto', beats = 4, origin = notes[0]?.start ?? 0, keyId = '', format = 'staff' } = {}) {
+  const key = keyChoices.find(choice => choice.id === keyId) ?? null;
+  const tuning = tabTunings[format] ?? null;
   if (!Number.isInteger(bpm) || bpm < 30 || bpm > 300 || ![1, 2, 4].includes(grid) ||
       !Number.isInteger(transpose) || Math.abs(transpose) > 24 || ![2, 3, 4].includes(beats) ||
-      !['auto', 'G', 'F'].includes(clef) || !Number.isFinite(origin)) throw new Error('Invalid score settings.');
+      !['auto', 'G', 'F'].includes(clef) || !Number.isFinite(origin) || (keyId && !key) ||
+      !['staff', 'guitar', 'bass'].includes(format)) throw new Error('Invalid score settings.');
   const events = [];
   const measureSize = beats * 4;
   const quantum = 60 / bpm / (4 / grid);
   const tick = time => Math.max(0, Math.round((time - origin) / quantum) * grid);
   let next = 0;
+  let previousPosition = null;
   for (const note of notes) {
     if (!Number.isInteger(note.midi) || !Number.isFinite(note.start) || !Number.isFinite(note.end) || note.end <= note.start) continue;
     const start = Math.max(next, tick(note.start));
     const end = Math.max(start + grid, tick(note.end));
-    events.push({ midi: Math.min(127, Math.max(0, note.midi + transpose)), start, length: end - start, time: note.start - origin });
+    const midi = Math.min(127, Math.max(0, note.midi + transpose));
+    const tab = tuning ? tabPosition(midi, tuning, previousPosition, note.string) : null;
+    events.push({ midi, start, length: end - start, time: note.start - origin, sourceIndex: note.sourceIndex ?? events.length, tab });
+    if (tab) previousPosition = tab;
     next = end;
   }
   const selectedClef = clef === 'auto' ? (events.reduce((total, note) => total + note.midi, 0) < events.length * 55 ? 'F' : 'G') : clef;
   const measures = [];
   let cursor = 0;
-  function append(midi, length) {
+  function append(event, length) {
     const total = length;
     while (length > 0) {
       const measure = Math.floor(cursor / measureSize);
       const room = measureSize - cursor % measureSize;
       const [size, type, dots] = durations.find(([size]) => size <= Math.min(room, length));
       if (!measures[measure]) measures[measure] = [];
-      measures[measure].push({ midi, size, type, dots,
-        tieStop: midi !== null && length < total, tieStart: midi !== null && length > size });
+      measures[measure].push({ midi: event?.midi ?? null, sourceIndex: event?.sourceIndex, tab: event?.tab, size, type, dots,
+        tieStop: event !== null && length < total, tieStart: event !== null && length > size });
       length -= size;
       cursor += size;
     }
   }
   for (const event of events) {
     append(null, event.start - cursor);
-    append(event.midi, event.length);
+    append(event, event.length);
   }
   if (cursor % measureSize) append(null, measureSize - cursor % measureSize);
-  return { bpm, beats, clef: selectedClef, events, measures };
+  return { bpm, beats, clef: selectedClef, events, measures, key, tuning, format };
 }
 
-export function writtenPitch(midi) {
-  const [step, accidental] = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][(midi % 12 + 12) % 12];
-  return { step, alter: accidental ? 1 : 0, octave: Math.floor(midi / 12) - 1 };
-}
+export const writtenPitch = spellPitch;
 
 export function musicXML(score) {
+  if (score.tuning && score.events.some(event => !event.tab)) throw new Error('Some notes are outside the TAB range. Correct them or export standard notation.');
+  const key = score.key ? `<key${score.tuning ? ' print-object="no"' : ''}><fifths>${score.key.fifths}</fifths><mode>${score.key.mode}</mode></key>` : '';
+  const clef = score.tuning ? `<clef><sign>TAB</sign><line>${score.tuning.length - 1}</line></clef>` : `<clef><sign>${score.clef}</sign><line>${score.clef === 'F' ? 4 : 2}</line></clef>`;
+  const staffDetails = score.tuning ? `<staff-details><staff-lines>${score.tuning.length}</staff-lines>${score.tuning.slice().reverse().map((midi, i) => {
+    const { step, octave } = writtenPitch(midi);
+    return `<staff-tuning line="${i + 1}"><tuning-step>${step}</tuning-step><tuning-octave>${octave}</tuning-octave></staff-tuning>`;
+  }).join('')}</staff-details>` : '';
   const measures = score.measures.map((notes, index) => {
-    const setup = index ? '' : `<attributes><divisions>4</divisions><time><beats>${score.beats}</beats><beat-type>4</beat-type></time><clef><sign>${score.clef}</sign><line>${score.clef === 'F' ? 4 : 2}</line></clef></attributes><direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>`;
+    const setup = index ? '' : `<attributes><divisions>4</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes><direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>`;
     const contents = notes.map(note => {
       const pitch = note.midi === null ? '<rest/>' : (() => {
-        const p = writtenPitch(note.midi);
-        return `<pitch><step>${p.step}</step>${p.alter ? '<alter>1</alter>' : ''}<octave>${p.octave}</octave></pitch>`;
+        const p = writtenPitch(note.midi, score.key);
+        return `<pitch><step>${p.step}</step>${p.alter ? `<alter>${p.alter}</alter>` : ''}<octave>${p.octave}</octave></pitch>`;
       })();
       const ties = [note.tieStop ? 'stop' : '', note.tieStart ? 'start' : ''].filter(Boolean);
-      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}${ties.length ? `<notations>${ties.map(type => `<tied type="${type}"/>`).join('')}</notations>` : ''}</note>`;
+      const technical = note.tab ? `<technical><string>${note.tab.string}</string><fret>${note.tab.fret}</fret></technical>` : '';
+      const notation = ties.map(type => `<tied type="${type}"/>`).join('') + technical;
+      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
     }).join('\n');
     return `<measure number="${index + 1}">${setup}\n${contents}\n</measure>`;
   }).join('\n');

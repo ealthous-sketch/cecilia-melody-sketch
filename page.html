@@ -31,9 +31,20 @@
   .settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:12px; margin-top:18px; }
   .settings label { display:grid; gap:6px; color:var(--muted); }
   .settings input,.settings select,td select { width:100%; padding:8px; border:1px solid #526047; border-radius:8px; background:#1d251b; color:var(--ink); font:inherit; }
+  .settings .toggle { display:flex; align-items:center; gap:7px; }
+  .settings .toggle input { width:auto; accent-color:var(--accent); }
+  #estimates,#score-hint { margin-top:12px; }
+  .pager { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:12px; }
+  .pager button { padding:6px 11px; }
   .result-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
   #score { display:grid; overflow:auto; color:#24271f; background:#faf2db; border-radius:12px; }
   #score svg { display:block; fill:#24271f; }
+  .editable-note { cursor:grab; touch-action:none; }
+  .editable-note:active { cursor:grabbing; }
+  .note-hit { fill:transparent; }
+  .editable-note:focus-visible { outline:none; }
+  .editable-note:focus-visible .note-hit { stroke:#446e15; stroke-width:2; }
+  .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
   .staff,.stem { stroke:#403c31; stroke-width:1.25; }
   .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
   .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
@@ -52,7 +63,7 @@
   <header>
     <p class="brand">St. Cecilia</p>
     <h1>Melody Sketch</h1>
-    <p class="muted">Turn a short, single-note melody into a score. Your audio stays in this browser.</p>
+    <p class="muted">Turn a single-note melody into sheet music or TAB. Your audio stays in this browser.</p>
   </header>
   <section class="panel" aria-label="Audio input">
     <div class="actions">
@@ -60,23 +71,28 @@
       <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
       <button id="demo">Try example</button>
     </div>
-    <p class="muted" id="status" role="status">Play one note at a time for up to 30 seconds.</p>
+    <p class="muted" id="status" role="status">Play one note at a time for up to five minutes.</p>
     <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
     <div class="settings">
-      <label>Tempo (BPM)<input type="number" id="bpm" inputmode="numeric" value="100" min="30" max="300" required></label>
-      <label>Time signature<select id="meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
+      <div><label>Tempo (BPM)<input type="number" id="bpm" inputmode="numeric" value="100" min="30" max="300" required></label><label class="toggle"><input type="checkbox" id="tempo-auto" checked> Estimate tempo</label></div>
+      <label>Time signature<select id="meter"><option value="auto">Automatic</option><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
+      <label>Key of written score<select id="key"><option value="auto">Detect key</option><option value="">No key signature</option></select></label>
+      <label>Notation<select id="format"><option value="staff">Standard staff</option><option value="guitar">Guitar TAB</option><option value="bass">Bass TAB</option></select></label>
       <label>Shortest note<select id="grid"><option value="4">Quarter</option><option value="2" selected>Eighth</option><option value="1">Sixteenth</option></select></label>
       <label>Transpose<select id="transpose"><option value="0">Keep pitch</option></select></label>
       <label>Clef<select id="clef"><option value="auto">Automatic</option><option value="G">Treble</option><option value="F">Bass</option></select></label>
     </div>
+    <p class="muted" id="estimates" aria-live="polite"></p>
   </section>
   <section class="panel" id="result" aria-labelledby="result-title" hidden>
     <div class="result-header">
       <div><h2 id="result-title">Your score</h2><p class="muted" id="note-count"></p></div>
       <div class="actions"><button id="play">Play score</button><button class="primary" id="download">Save MusicXML</button></div>
     </div>
+    <p id="score-hint" class="muted"></p>
+    <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
     <div id="score" aria-label="Score preview" tabindex="0"></div>
-    <details><summary>Correct detected notes</summary><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+    <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
   </section>
 </main>
 <script>
