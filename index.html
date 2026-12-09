@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>St. Cecilia Melody Sketch</title>
+<style id="paper-rule">@page { size: Letter portrait; margin: 0; }</style>
 <style>
   :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --panel:#252c21; --line:#424d39; font: 16px/1.5 'Aptos',system-ui,sans-serif; }
   * { box-sizing:border-box; }
@@ -44,17 +45,39 @@
   .note-hit { fill:transparent; }
   .editable-note:focus-visible { outline:none; }
   .editable-note:focus-visible .note-hit { stroke:#446e15; stroke-width:2; }
-  .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
-  .staff,.stem { stroke:#403c31; stroke-width:1.25; }
-  .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
-  .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
-  .clef { font-size:13px; font-weight:650; }
-  .measure,.accidental { font-size:13px; }
-  .rest { font-size:21px; font-family:'Segoe UI Symbol','Noto Music',serif; }
+  #score .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
+  #score .staff,#score .stem { stroke:#403c31; stroke-width:1.25; }
+  #score .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
+  #score .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
+  #score .clef { font-size:13px; font-weight:650; }
+  #score .measure,#score .accidental { font-size:13px; }
+  #score .rest { font-size:21px; font-family:'Segoe UI Symbol','Noto Music',serif; }
+  .score-views { display:flex; flex-wrap:wrap; gap:8px; }
+  .score-views button[aria-pressed="true"] { background:var(--accent); color:#263219; border-color:var(--accent); }
+  .engraving-controls { margin-block:12px; grid-template-columns:2fr 1.5fr 1fr; }
+  #paper-preview { margin-top:12px; }
+  .sheet-page { position:relative; box-sizing:border-box; width:min(100%, 216mm); margin:auto; aspect-ratio:2159 / 2794; overflow:hidden; color:#141414; background:white; font-family:Georgia,'Times New Roman',serif; container-type:inline-size; }
+  .sheet-page[data-paper="a4"] { width:min(100%, 210mm); aspect-ratio:2100 / 2970; }
+  .sheet-page > svg { display:block; width:100%; height:100%; }
+  .sheet-heading { position:absolute; z-index:1; inset:4.8% 7% auto; font-size:1.45cqw; }
+  .sheet-title { overflow-wrap:anywhere; text-align:center; }
+  .sheet-first .sheet-title { font-size:3.5cqw; font-weight:bold; line-height:1.08; }
+  .sheet-first .sheet-title-long { font-size:2.5cqw; }
+  .sheet-composer { font-size:1.8cqw; margin-top:.45em; text-align:right; overflow-wrap:anywhere; }
+  .sheet-number { position:absolute; inset:auto 7% 3.2%; text-align:center; font-size:1.55cqw; }
+  #print-sheets { display:none; }
+  @media print {
+    html,body { margin:0; padding:0; min-height:0; background:white; color:#141414; color-scheme:light; }
+    body.print-ready main { display:none!important; }
+    body.print-ready #print-sheets { display:block; }
+    #print-sheets .sheet-page { width:100%; max-width:none; height:auto; margin:0; break-inside:avoid; break-after:page; }
+    #print-sheets .sheet-page:last-child { break-after:auto; }
+  }
   summary { cursor:pointer; margin-top:18px; }
   table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
   th,td { padding:8px; border-bottom:1px solid var(--line); }
   [hidden] { display:none!important; }
+  @media(max-width:540px) { .engraving-controls { grid-template-columns:1fr; } }
   @media(max-width:440px) { .actions button,.actions .file-label { flex:1 1 auto; } }
 </style>
 </head>
@@ -89,12 +112,30 @@
       <div><h2 id="result-title">Your score</h2><p class="muted" id="note-count"></p></div>
       <div class="actions"><button id="play">Play score</button><button class="primary" id="download">Save MusicXML</button></div>
     </div>
-    <p id="score-hint" class="muted"></p>
-    <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
-    <div id="score" aria-label="Score preview" tabindex="0"></div>
-    <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+    <div class="score-views" aria-label="Score view"><button id="show-paper" aria-pressed="true">Print layout</button><button id="show-editor" aria-pressed="false">Edit notes</button></div>
+    <div id="paper-panel">
+      <div class="settings engraving-controls">
+        <label>Title<input id="work-title" type="text" maxlength="100" placeholder="Untitled melody"></label>
+        <label>Composer<input id="composer" type="text" maxlength="70" placeholder="Optional"></label>
+        <label>Paper<select id="paper-size"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+      </div>
+      <div class="pager" aria-label="Print preview pages">
+        <button class="primary" id="print-score" disabled>Print / Save PDF</button>
+        <button id="paper-previous" disabled>Previous page</button><span id="paper-range" role="status"></span><button id="paper-next" disabled>Next page</button>
+        <button id="retry-paper" hidden>Retry preview</button>
+      </div>
+      <p class="muted" id="paper-status" role="status"></p>
+      <div id="paper-preview"></div>
+    </div>
+    <div id="editor-panel" hidden>
+      <p id="score-hint" class="muted"></p>
+      <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
+      <div id="score" aria-label="Editable score" tabindex="0"></div>
+      <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+    </div>
   </section>
 </main>
+<div id="print-sheets" aria-hidden="true"></div>
 <script>
 const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const flatNames = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -539,10 +580,15 @@ function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto',
     const total = length;
     while (length > 0) {
       const measure = Math.floor(cursor / measureSize);
-      const room = measureSize - cursor % measureSize;
-      const [size, type, dots] = durations.find(([size]) => size <= Math.min(room, length));
+      const offset = cursor % measureSize;
+      const room = measureSize - offset;
+      const measureRest = event === null && offset === 0 && length >= measureSize;
+      const beatOffset = offset % 4;
+      const middleBar = beats === 4 && offset > 0 && offset < 8 && offset + length > 8;
+      const limit = Math.min(room, length, beatOffset ? 4 - beatOffset : middleBar ? 8 - offset : room);
+      const [size, type, dots] = measureRest ? [measureSize, 'whole', 0] : durations.find(([size]) => size <= limit);
       if (!measures[measure]) measures[measure] = [];
-      measures[measure].push({ midi: event?.midi ?? null, sourceIndex: event?.sourceIndex, tab: event?.tab, size, type, dots,
+      measures[measure].push({ midi: event?.midi ?? null, sourceIndex: event?.sourceIndex, tab: event?.tab, size, type, dots, measureRest,
         tieStop: event !== null && length < total, tieStart: event !== null && length > size });
       length -= size;
       cursor += size;
@@ -558,7 +604,29 @@ function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto',
 
 const writtenPitch = spellPitch;
 
-function musicXML(score) {
+function scoreXmlText(text) {
+  return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function beamMarkup(notes) {
+  let start = 0;
+  const positions = notes.map(note => { const at = start; start += note.size; return at; });
+  const eligible = (note, level) => note && note.midi !== null && (note.type === '16th' || (level === 1 && note.type === 'eighth'));
+  const group = index => Math.floor(positions[index] / 4);
+  const connects = (index, other, level) => eligible(notes[other], level) && group(index) === group(other);
+  return notes.map((note, index) => {
+    if (!eligible(note, 1)) return '';
+    const before = connects(index, index - 1, 1), after = connects(index, index + 1, 1);
+    if (!before && !after) return '';
+    const primary = before ? (after ? 'continue' : 'end') : 'begin';
+    if (!eligible(note, 2)) return `<beam number="1">${primary}</beam>`;
+    const secondBefore = connects(index, index - 1, 2), secondAfter = connects(index, index + 1, 2);
+    const secondary = secondBefore ? (secondAfter ? 'continue' : 'end') : secondAfter ? 'begin' : before ? 'backward hook' : 'forward hook';
+    return `<beam number="1">${primary}</beam><beam number="2">${secondary}</beam>`;
+  });
+}
+
+function musicXML(score, { title = 'Untitled melody', composer = '' } = {}) {
   if (score.tuning && score.events.some(event => !event.tab)) throw new Error('Some notes are outside the TAB range. Correct them or export standard notation.');
   const key = score.key ? `<key${score.tuning ? ' print-object="no"' : ''}><fifths>${score.key.fifths}</fifths><mode>${score.key.mode}</mode></key>` : '';
   const clef = score.tuning ? `<clef><sign>TAB</sign><line>${score.tuning.length - 1}</line></clef>` : `<clef><sign>${score.clef}</sign><line>${score.clef === 'F' ? 4 : 2}</line></clef>`;
@@ -568,22 +636,104 @@ function musicXML(score) {
   }).join('')}</staff-details>` : '';
   const measures = score.measures.map((notes, index) => {
     const setup = index ? '' : `<attributes><divisions>4</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes><direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>`;
-    const contents = notes.map(note => {
-      const pitch = note.midi === null ? '<rest/>' : (() => {
+    const beams = beamMarkup(notes);
+    const contents = notes.map((note, i) => {
+      const pitch = note.midi === null ? (note.measureRest ? '<rest measure="yes"/>' : '<rest/>') : (() => {
         const p = writtenPitch(note.midi, score.key);
         return `<pitch><step>${p.step}</step>${p.alter ? `<alter>${p.alter}</alter>` : ''}<octave>${p.octave}</octave></pitch>`;
       })();
       const ties = [note.tieStop ? 'stop' : '', note.tieStart ? 'start' : ''].filter(Boolean);
       const technical = note.tab ? `<technical><string>${note.tab.string}</string><fret>${note.tab.fret}</fret></technical>` : '';
       const notation = ties.map(type => `<tied type="${type}"/>`).join('') + technical;
-      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
+      const type = note.measureRest ? '' : `<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}`;
+      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${beams[i]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
     }).join('\n');
-    return `<measure number="${index + 1}">${setup}\n${contents}\n</measure>`;
+    const finish = index === score.measures.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
+    return `<measure number="${index + 1}">${setup}\n${contents}\n${finish}</measure>`;
   }).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>St. Cecilia melody sketch</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part></part-list><part id="P1">\n${measures}\n</part></score-partwise>\n`;
+  const heading = scoreXmlText(title.trim() || 'Untitled melody');
+  const author = scoreXmlText(composer.trim());
+  const identification = author ? `<identification><creator type="composer">${author}</creator></identification>` : '';
+  const credits = `<credit page="1"><credit-type>title</credit-type><credit-words justify="center" halign="center" valign="top" font-size="22" font-weight="bold">${heading}</credit-words></credit>${author ? `<credit page="1"><credit-type>composer</credit-type><credit-words justify="right" halign="right" valign="top" font-size="12">${author}</credit-words></credit>` : ''}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>${heading}</work-title></work><movement-title>${heading}</movement-title>${identification}${credits}<part-list><score-part id="P1"><part-name print-object="no">${score.tuning ? 'Tablature' : 'Melody'}</part-name></score-part></part-list><part id="P1">\n${measures}\n</part></score-partwise>\n`;
 }
 
 function labelNote(midi) { return noteName(midi); }
+
+const engraverSource = 'https://www.verovio.org/javascript/6.4.1/verovio-toolkit-wasm.js';
+const engraverIntegrity = 'sha384-hzhma/xoJaEwUDLEd6OT7wWvVK1Tuj9yic8bwZJZIfY8U0G/RSkmFCGBZYm9AOWI';
+const paperSizes = { letter: [2159, 2794, 'Letter'], a4: [2100, 2970, 'A4'] };
+let engraverPromise;
+
+function loadEngraver() {
+  if (engraverPromise) return engraverPromise;
+  engraverPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => fail('The engraving engine did not finish loading. Try again on a connection.'), 25000);
+    function fail(message) {
+      clearTimeout(timeout);
+      script.remove();
+      reject(new Error(message));
+    }
+    script.crossOrigin = 'anonymous';
+    script.integrity = engraverIntegrity;
+    script.addEventListener('error', () => fail('Could not load the engraving engine. Try again on a connection.'), { once: true });
+    script.addEventListener('load', () => {
+      const library = window.verovio;
+      if (!library?.module) { fail('The engraving engine could not start.'); return; }
+      function ready() {
+        try {
+          const toolkit = new library.toolkit();
+          clearTimeout(timeout);
+          resolve(toolkit);
+        } catch { fail('The engraving engine could not start.'); }
+      }
+      if (library.module.calledRun) ready();
+      else library.module.onRuntimeInitialized = ready;
+    }, { once: true });
+    script.src = engraverSource;
+    document.head.append(script);
+  }).catch(error => { engraverPromise = null; throw error; });
+  return engraverPromise;
+}
+
+function engravingOptions(size) {
+  const [width, height] = paperSizes[size];
+  return { inputFrom: 'xml', pageWidth: width, pageHeight: height, pageMarginTop: 295,
+    pageMarginBottom: 164, pageMarginLeft: 155, pageMarginRight: 155, breaks: 'auto',
+    header: 'none', footer: 'none', svgViewBox: true, svgFormatRaw: true };
+}
+
+function sheetPage(toolkit, page, total, details, size) {
+  const pageElement = document.createElement('div');
+  pageElement.className = `sheet-page${page === 1 ? ' sheet-first' : ''}`;
+  pageElement.dataset.paper = size;
+  pageElement.setAttribute('aria-label', `Score page ${page} of ${total}`);
+  const heading = document.createElement('div');
+  heading.className = 'sheet-heading';
+  const title = document.createElement('div');
+  title.className = 'sheet-title';
+  title.textContent = details.title;
+  if (details.title.length > 45) title.classList.add('sheet-title-long');
+  heading.append(title);
+  if (page === 1 && details.composer) {
+    const composer = document.createElement('div');
+    composer.className = 'sheet-composer';
+    composer.textContent = details.composer;
+    heading.append(composer);
+  }
+  const art = new DOMParser().parseFromString(toolkit.renderToSVG(page), 'image/svg+xml').documentElement;
+  if (art.localName !== 'svg') throw new Error(`The notation for page ${page} could not be drawn.`);
+  art.setAttribute('aria-hidden', 'true');
+  pageElement.append(heading, document.importNode(art, true));
+  if (total > 1) {
+    const number = document.createElement('div');
+    number.className = 'sheet-number';
+    number.textContent = String(page);
+    pageElement.append(number);
+  }
+  return pageElement;
+}
 
 
 const el = id => document.getElementById(id);
@@ -591,6 +741,8 @@ const svgNS = 'http://www.w3.org/2000/svg';
 let notes = [], result = null, active = null, version = 0;
 let playback = null;
 let rhythm = {}, scorePage = 0, editPage = 0;
+let scoreView = 'paper', paperPage = 1, paperRequest = 0, engraved = null;
+const appTitle = document.title;
 const measuresPerPage = 24;
 const notesPerPage = 40;
 const corrections = new Map();
@@ -636,6 +788,80 @@ function svg(parent, name, attributes, content) {
   if (content) element.textContent = content;
   parent.append(element);
   return element;
+}
+
+function scoreDetails() {
+  return { title: el('work-title').value.trim() || 'Untitled melody', composer: el('composer').value.trim() };
+}
+
+function showScoreView(view) {
+  scoreView = view;
+  for (const name of ['paper', 'editor']) {
+    el(`${name}-panel`).hidden = name !== view;
+    el(`show-${name}`).setAttribute('aria-pressed', String(name === view));
+  }
+  if (view === 'paper') refreshPaper();
+  else if (result) staff(result);
+}
+
+function showPaperPage() {
+  const { toolkit, total, details, size } = engraved;
+  paperPage = Math.max(1, Math.min(paperPage, total));
+  el('paper-preview').replaceChildren(sheetPage(toolkit, paperPage, total, details, size));
+  el('paper-range').textContent = `Page ${paperPage} of ${total}`;
+  el('paper-previous').disabled = paperPage === 1;
+  el('paper-next').disabled = paperPage === total;
+  el('print-score').disabled = false;
+}
+
+async function refreshPaper() {
+  const request = ++paperRequest;
+  const score = result;
+  const size = el('paper-size').value;
+  const details = scoreDetails();
+  const status = el('paper-status');
+  el('retry-paper').hidden = true;
+  if (engraved?.score === score && engraved.size === size && engraved.details.title === details.title && engraved.details.composer === details.composer) {
+    showPaperPage();
+    return;
+  }
+  engraved = null;
+  for (const control of ['print-score', 'paper-previous', 'paper-next']) el(control).disabled = true;
+  el('paper-preview').replaceChildren();
+  el('paper-range').textContent = '';
+  if (!score?.events.length || el('download').disabled) {
+    status.textContent = el('score-hint').textContent || 'Make a score to see the print layout.';
+    return;
+  }
+  status.textContent = 'Preparing print layout…';
+  try {
+    const toolkit = await loadEngraver();
+    if (request !== paperRequest || result !== score || scoreView !== 'paper') return;
+    toolkit.setOptions(engravingOptions(size));
+    if (!toolkit.loadData(musicXML(score, details))) throw new Error('This score could not be engraved.');
+    const total = toolkit.getPageCount();
+    if (!total) throw new Error('The score contains no printable pages.');
+    engraved = { score, toolkit, size, details, total };
+    status.textContent = '';
+    showPaperPage();
+  } catch (error) {
+    if (request !== paperRequest) return;
+    engraved = null;
+    status.textContent = `${error.message} MusicXML export is available.`;
+    el('retry-paper').hidden = false;
+  }
+}
+
+function preparePrint() {
+  if (!engraved || engraved.score !== result) return false;
+  if (document.body.classList.contains('print-ready')) return true;
+  const { toolkit, total, details, size } = engraved;
+  const pages = Array.from({ length: total }, (_, index) => sheetPage(toolkit, index + 1, total, details, size));
+  el('paper-rule').textContent = `@page { size: ${paperSizes[size][2]} portrait; margin: 0; }`;
+  el('print-sheets').replaceChildren(...pages);
+  document.body.classList.add('print-ready');
+  document.title = details.title;
+  return true;
 }
 
 function staff(score) {
@@ -842,6 +1068,7 @@ function render() {
     el('score-pager').hidden = true;
     el('score-hint').textContent = '';
     el('score').replaceChildren();
+    if (scoreView === 'paper') refreshPaper();
     return;
   }
   result = scoreMelody(edited, { ...options, origin: notes[0].start });
@@ -853,7 +1080,8 @@ function render() {
   el('note-count').textContent = count ? [`${count} ${count === 1 ? 'note' : 'notes'}`, `${result.bpm} BPM`, `${result.beats}/4`, ...details].join(' · ') : 'Restore a detected note to make a score.';
   el('score-hint').textContent = outside ? `${outside} ${outside === 1 ? 'note is' : 'notes are'} outside the TAB range (×). Correct them below or switch to staff notation to export.` : count ?
     result.tuning ? 'Drag across to change the fret or up and down to change the string.' : 'Drag notes up or down to change their pitch. You can also focus a note and use the arrow keys.' : '';
-  staff(result);
+  if (scoreView === 'paper') refreshPaper();
+  else staff(result);
 }
 
 async function analyze(samples, rate, request) {
@@ -871,10 +1099,13 @@ async function analyze(samples, rate, request) {
 
 function turnStart() {
   stopPlayback();
+  paperRequest++;
+  engraved = null;
   el('progress').hidden = true;
   notes = [];
   rhythm = {};
   scorePage = 0;
+  paperPage = 1;
   editPage = 0;
   corrections.clear();
   el('events').replaceChildren();
@@ -1020,10 +1251,12 @@ async function play() {
 
 function download() {
   if (!result?.events.length || el('download').disabled) return;
-  const url = URL.createObjectURL(new Blob([musicXML(result)], { type: 'application/vnd.recordare.musicxml+xml' }));
+  const details = scoreDetails();
+  const url = URL.createObjectURL(new Blob([musicXML(result, details)], { type: 'application/vnd.recordare.musicxml+xml' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = result.tuning ? `st-cecilia-${result.format}-tab.musicxml` : 'st-cecilia-melody.musicxml';
+  const name = details.title.replace(/[^\p{L}\p{N}.-]+/gu, '-').replace(/^-+|-+$/g, '') || 'melody';
+  link.download = `${name}${result.tuning ? `-${result.format}-tab` : ''}.musicxml`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -1032,15 +1265,30 @@ el('file').addEventListener('change', () => { const file = el('file').files[0]; 
 el('record').addEventListener('click', record);
 el('play').addEventListener('click', play);
 el('download').addEventListener('click', download);
+el('show-paper').addEventListener('click', () => showScoreView('paper'));
+el('show-editor').addEventListener('click', () => showScoreView('editor'));
+el('retry-paper').addEventListener('click', refreshPaper);
+for (const id of ['work-title', 'composer', 'paper-size']) el(id).addEventListener('change', () => { paperPage = 1; refreshPaper(); });
+el('print-score').addEventListener('click', () => {
+  try { if (preparePrint()) window.print(); }
+  catch (error) { el('paper-status').textContent = error.message; }
+});
+window.addEventListener('beforeprint', () => { preparePrint(); });
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-ready');
+  el('print-sheets').replaceChildren();
+  document.title = appTitle;
+});
 for (const id of ['bpm', 'tempo-auto', 'grid', 'transpose', 'clef', 'meter', 'key', 'format']) el(id).addEventListener('change', render);
 for (const [name, direction] of [['previous', -1], ['next', 1]]) {
   el(`score-${name}`).addEventListener('click', () => { scorePage += direction; if (result) staff(result); });
   el(`edit-${name}`).addEventListener('click', () => { editPage += direction; editDetectedNotes(); });
+  el(`paper-${name}`).addEventListener('click', () => { if (engraved) { paperPage += direction; showPaperPage(); } });
 }
 let scoreWidth = 0;
 if (typeof ResizeObserver === 'function') new ResizeObserver(([entry]) => {
   const width = Math.round(entry.contentRect.width);
-  if (width && width !== scoreWidth && result) staff(result);
+  if (width && width !== scoreWidth && result && scoreView === 'editor') staff(result);
   scoreWidth = width;
 }).observe(el('score'));
 window.addEventListener('pagehide', () => { version++; releaseRecording(); stopPlayback(); finish(version); });

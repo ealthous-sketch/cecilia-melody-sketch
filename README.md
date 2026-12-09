@@ -8,6 +8,8 @@ Download the repository and open `index.html`, then select **Try example** or **
 
 Choose a treble or bass staff, standard six-string guitar TAB, or standard four-string bass TAB. Drag a staff note vertically to move it by staff steps. In TAB, drag across to change the fret and vertically to choose a string. Focus a note and use the arrow keys to change pitch by semitones or hold Shift for octaves. **Correct detected notes** offers an alternate pitch picker and lets you omit a note. A × in TAB marks a note outside the instrument’s 24-fret range. Correct those notes or choose standard staff before exporting. The viewer wraps measures into rows and pages through long scores. Playback and MusicXML use the entire edited score.
 
+The result opens in **Print layout**. Enter the piece title and composer, choose US Letter or A4, then select **Print / Save PDF** to print the complete score. The printout contains only the music, title, composer, and page numbers. Choose **Edit notes** to make corrections, then return to the engraved layout. The print view loads the pinned [Verovio engraving engine](https://www.verovio.org/) on demand and requires an internet connection on its first load. Audio and score processing stay in the browser. The editor, playback, and MusicXML export work without the engraving engine.
+
 ## Edit and check
 
 Use Node.js to run `node check.mjs` and `node build.mjs`. The build regenerates `index.html` from `page.html` and the JavaScript modules, with no package installation. Edit the source files and commit the regenerated `index.html` alongside them. `node build.mjs path/to/output.html` writes a copy to another location.

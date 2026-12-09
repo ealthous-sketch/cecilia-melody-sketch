@@ -58,6 +58,15 @@ assert.ok(edited.measures.every(measure => measure.reduce((total, note) => total
 assert.match(musicXML(edited), /<beats>3<\/beats><beat-type>4<\/beat-type>/);
 assert.equal(scoreMelody([], { beats: 2 }).measures.length, 0);
 assert.throws(() => scoreMelody(bass, { beats: 0 }), /settings/);
+const engravedXML = musicXML(scoreMelody([
+  { midi: 60, start: 0, end: .25 }, { midi: 62, start: .25, end: .5 }, { midi: 64, start: 3, end: 3.5 }
+], { bpm: 120, beats: 3 }), { title: 'Study < I & II', composer: 'A & B' });
+assert.match(engravedXML, /<work-title>Study &lt; I &amp; II<\/work-title>/);
+assert.match(engravedXML, /<creator type="composer">A &amp; B<\/creator>/);
+assert.match(engravedXML, /<beam number="1">begin<\/beam>/);
+assert.match(engravedXML, /<beam number="1">end<\/beam>/);
+assert.match(engravedXML, /<rest measure="yes"\/><duration>12<\/duration>/);
+assert.match(engravedXML, /<bar-style>light-heavy<\/bar-style>/);
 
 for (const [bpm, beats] of [[85, 3], [96, 4], [132, 2]]) {
   const pulse = 60 / bpm;

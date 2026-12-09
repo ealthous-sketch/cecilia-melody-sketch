@@ -103,10 +103,15 @@ export function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 
     const total = length;
     while (length > 0) {
       const measure = Math.floor(cursor / measureSize);
-      const room = measureSize - cursor % measureSize;
-      const [size, type, dots] = durations.find(([size]) => size <= Math.min(room, length));
+      const offset = cursor % measureSize;
+      const room = measureSize - offset;
+      const measureRest = event === null && offset === 0 && length >= measureSize;
+      const beatOffset = offset % 4;
+      const middleBar = beats === 4 && offset > 0 && offset < 8 && offset + length > 8;
+      const limit = Math.min(room, length, beatOffset ? 4 - beatOffset : middleBar ? 8 - offset : room);
+      const [size, type, dots] = measureRest ? [measureSize, 'whole', 0] : durations.find(([size]) => size <= limit);
       if (!measures[measure]) measures[measure] = [];
-      measures[measure].push({ midi: event?.midi ?? null, sourceIndex: event?.sourceIndex, tab: event?.tab, size, type, dots,
+      measures[measure].push({ midi: event?.midi ?? null, sourceIndex: event?.sourceIndex, tab: event?.tab, size, type, dots, measureRest,
         tieStop: event !== null && length < total, tieStart: event !== null && length > size });
       length -= size;
       cursor += size;
@@ -122,7 +127,29 @@ export function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 
 
 export const writtenPitch = spellPitch;
 
-export function musicXML(score) {
+function scoreXmlText(text) {
+  return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function beamMarkup(notes) {
+  let start = 0;
+  const positions = notes.map(note => { const at = start; start += note.size; return at; });
+  const eligible = (note, level) => note && note.midi !== null && (note.type === '16th' || (level === 1 && note.type === 'eighth'));
+  const group = index => Math.floor(positions[index] / 4);
+  const connects = (index, other, level) => eligible(notes[other], level) && group(index) === group(other);
+  return notes.map((note, index) => {
+    if (!eligible(note, 1)) return '';
+    const before = connects(index, index - 1, 1), after = connects(index, index + 1, 1);
+    if (!before && !after) return '';
+    const primary = before ? (after ? 'continue' : 'end') : 'begin';
+    if (!eligible(note, 2)) return `<beam number="1">${primary}</beam>`;
+    const secondBefore = connects(index, index - 1, 2), secondAfter = connects(index, index + 1, 2);
+    const secondary = secondBefore ? (secondAfter ? 'continue' : 'end') : secondAfter ? 'begin' : before ? 'backward hook' : 'forward hook';
+    return `<beam number="1">${primary}</beam><beam number="2">${secondary}</beam>`;
+  });
+}
+
+export function musicXML(score, { title = 'Untitled melody', composer = '' } = {}) {
   if (score.tuning && score.events.some(event => !event.tab)) throw new Error('Some notes are outside the TAB range. Correct them or export standard notation.');
   const key = score.key ? `<key${score.tuning ? ' print-object="no"' : ''}><fifths>${score.key.fifths}</fifths><mode>${score.key.mode}</mode></key>` : '';
   const clef = score.tuning ? `<clef><sign>TAB</sign><line>${score.tuning.length - 1}</line></clef>` : `<clef><sign>${score.clef}</sign><line>${score.clef === 'F' ? 4 : 2}</line></clef>`;
@@ -132,19 +159,26 @@ export function musicXML(score) {
   }).join('')}</staff-details>` : '';
   const measures = score.measures.map((notes, index) => {
     const setup = index ? '' : `<attributes><divisions>4</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes><direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>`;
-    const contents = notes.map(note => {
-      const pitch = note.midi === null ? '<rest/>' : (() => {
+    const beams = beamMarkup(notes);
+    const contents = notes.map((note, i) => {
+      const pitch = note.midi === null ? (note.measureRest ? '<rest measure="yes"/>' : '<rest/>') : (() => {
         const p = writtenPitch(note.midi, score.key);
         return `<pitch><step>${p.step}</step>${p.alter ? `<alter>${p.alter}</alter>` : ''}<octave>${p.octave}</octave></pitch>`;
       })();
       const ties = [note.tieStop ? 'stop' : '', note.tieStart ? 'start' : ''].filter(Boolean);
       const technical = note.tab ? `<technical><string>${note.tab.string}</string><fret>${note.tab.fret}</fret></technical>` : '';
       const notation = ties.map(type => `<tied type="${type}"/>`).join('') + technical;
-      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
+      const type = note.measureRest ? '' : `<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}`;
+      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${beams[i]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
     }).join('\n');
-    return `<measure number="${index + 1}">${setup}\n${contents}\n</measure>`;
+    const finish = index === score.measures.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
+    return `<measure number="${index + 1}">${setup}\n${contents}\n${finish}</measure>`;
   }).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>St. Cecilia melody sketch</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part></part-list><part id="P1">\n${measures}\n</part></score-partwise>\n`;
+  const heading = scoreXmlText(title.trim() || 'Untitled melody');
+  const author = scoreXmlText(composer.trim());
+  const identification = author ? `<identification><creator type="composer">${author}</creator></identification>` : '';
+  const credits = `<credit page="1"><credit-type>title</credit-type><credit-words justify="center" halign="center" valign="top" font-size="22" font-weight="bold">${heading}</credit-words></credit>${author ? `<credit page="1"><credit-type>composer</credit-type><credit-words justify="right" halign="right" valign="top" font-size="12">${author}</credit-words></credit>` : ''}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>${heading}</work-title></work><movement-title>${heading}</movement-title>${identification}${credits}<part-list><score-part id="P1"><part-name print-object="no">${score.tuning ? 'Tablature' : 'Melody'}</part-name></score-part></part-list><part id="P1">\n${measures}\n</part></score-partwise>\n`;
 }
 
 export function labelNote(midi) { return noteName(midi); }

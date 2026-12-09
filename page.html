@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>St. Cecilia Melody Sketch</title>
+<style id="paper-rule">@page { size: Letter portrait; margin: 0; }</style>
 <style>
   :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --panel:#252c21; --line:#424d39; font: 16px/1.5 'Aptos',system-ui,sans-serif; }
   * { box-sizing:border-box; }
@@ -44,17 +45,39 @@
   .note-hit { fill:transparent; }
   .editable-note:focus-visible { outline:none; }
   .editable-note:focus-visible .note-hit { stroke:#446e15; stroke-width:2; }
-  .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
-  .staff,.stem { stroke:#403c31; stroke-width:1.25; }
-  .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
-  .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
-  .clef { font-size:13px; font-weight:650; }
-  .measure,.accidental { font-size:13px; }
-  .rest { font-size:21px; font-family:'Segoe UI Symbol','Noto Music',serif; }
+  #score .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
+  #score .staff,#score .stem { stroke:#403c31; stroke-width:1.25; }
+  #score .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
+  #score .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
+  #score .clef { font-size:13px; font-weight:650; }
+  #score .measure,#score .accidental { font-size:13px; }
+  #score .rest { font-size:21px; font-family:'Segoe UI Symbol','Noto Music',serif; }
+  .score-views { display:flex; flex-wrap:wrap; gap:8px; }
+  .score-views button[aria-pressed="true"] { background:var(--accent); color:#263219; border-color:var(--accent); }
+  .engraving-controls { margin-block:12px; grid-template-columns:2fr 1.5fr 1fr; }
+  #paper-preview { margin-top:12px; }
+  .sheet-page { position:relative; box-sizing:border-box; width:min(100%, 216mm); margin:auto; aspect-ratio:2159 / 2794; overflow:hidden; color:#141414; background:white; font-family:Georgia,'Times New Roman',serif; container-type:inline-size; }
+  .sheet-page[data-paper="a4"] { width:min(100%, 210mm); aspect-ratio:2100 / 2970; }
+  .sheet-page > svg { display:block; width:100%; height:100%; }
+  .sheet-heading { position:absolute; z-index:1; inset:4.8% 7% auto; font-size:1.45cqw; }
+  .sheet-title { overflow-wrap:anywhere; text-align:center; }
+  .sheet-first .sheet-title { font-size:3.5cqw; font-weight:bold; line-height:1.08; }
+  .sheet-first .sheet-title-long { font-size:2.5cqw; }
+  .sheet-composer { font-size:1.8cqw; margin-top:.45em; text-align:right; overflow-wrap:anywhere; }
+  .sheet-number { position:absolute; inset:auto 7% 3.2%; text-align:center; font-size:1.55cqw; }
+  #print-sheets { display:none; }
+  @media print {
+    html,body { margin:0; padding:0; min-height:0; background:white; color:#141414; color-scheme:light; }
+    body.print-ready main { display:none!important; }
+    body.print-ready #print-sheets { display:block; }
+    #print-sheets .sheet-page { width:100%; max-width:none; height:auto; margin:0; break-inside:avoid; break-after:page; }
+    #print-sheets .sheet-page:last-child { break-after:auto; }
+  }
   summary { cursor:pointer; margin-top:18px; }
   table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
   th,td { padding:8px; border-bottom:1px solid var(--line); }
   [hidden] { display:none!important; }
+  @media(max-width:540px) { .engraving-controls { grid-template-columns:1fr; } }
   @media(max-width:440px) { .actions button,.actions .file-label { flex:1 1 auto; } }
 </style>
 </head>
@@ -89,12 +112,30 @@
       <div><h2 id="result-title">Your score</h2><p class="muted" id="note-count"></p></div>
       <div class="actions"><button id="play">Play score</button><button class="primary" id="download">Save MusicXML</button></div>
     </div>
-    <p id="score-hint" class="muted"></p>
-    <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
-    <div id="score" aria-label="Score preview" tabindex="0"></div>
-    <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+    <div class="score-views" aria-label="Score view"><button id="show-paper" aria-pressed="true">Print layout</button><button id="show-editor" aria-pressed="false">Edit notes</button></div>
+    <div id="paper-panel">
+      <div class="settings engraving-controls">
+        <label>Title<input id="work-title" type="text" maxlength="100" placeholder="Untitled melody"></label>
+        <label>Composer<input id="composer" type="text" maxlength="70" placeholder="Optional"></label>
+        <label>Paper<select id="paper-size"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+      </div>
+      <div class="pager" aria-label="Print preview pages">
+        <button class="primary" id="print-score" disabled>Print / Save PDF</button>
+        <button id="paper-previous" disabled>Previous page</button><span id="paper-range" role="status"></span><button id="paper-next" disabled>Next page</button>
+        <button id="retry-paper" hidden>Retry preview</button>
+      </div>
+      <p class="muted" id="paper-status" role="status"></p>
+      <div id="paper-preview"></div>
+    </div>
+    <div id="editor-panel" hidden>
+      <p id="score-hint" class="muted"></p>
+      <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
+      <div id="score" aria-label="Editable score" tabindex="0"></div>
+      <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+    </div>
   </section>
 </main>
+<div id="print-sheets" aria-hidden="true"></div>
 <script>
 /* CECILIA_BUNDLE */
 </script>
