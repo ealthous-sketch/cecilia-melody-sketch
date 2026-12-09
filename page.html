@@ -6,133 +6,295 @@
 <title>St. Cecilia Melody Sketch</title>
 <style id="paper-rule">@page { size: Letter portrait; margin: 0; }</style>
 <style>
-  :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --panel:#252c21; --line:#424d39; font: 16px/1.5 'Aptos',system-ui,sans-serif; }
+  :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --accent-ink:#263219; --panel:#252c21; --panel-deep:#1d251b; --line:#424d39; --danger:#ffad94; font: 15px/1.45 'Aptos',system-ui,sans-serif; }
   * { box-sizing:border-box; }
   body { margin:0; color:var(--ink); background:radial-gradient(ellipse at top left,#313a25,transparent 65%) #151b14; min-height:100vh; }
-  main { max-width:1040px; margin:auto; padding:clamp(18px,5vw,58px); }
-  header { margin:14px 0 32px; }
-  .brand { color:var(--accent); font-weight:700; }
-  h1,h2 { font-family:Georgia,serif; font-weight:normal; line-height:1.1; margin:.18em 0 .38em; }
-  h1 { font-size:clamp(2.9rem,8vw,5.5rem); letter-spacing:-.065em; }
-  h2 { font-size:2rem; }
-  p { margin:.25rem 0; }
+  main { max-width:1180px; margin:auto; padding:clamp(16px,4vw,42px); }
+  header { margin:8px 0 22px; }
+  .brand { color:var(--accent); font-weight:700; letter-spacing:.02em; }
+  h1,h2,h3 { font-family:Georgia,serif; font-weight:normal; line-height:1.1; margin:.15em 0 .35em; }
+  h1 { font-size:clamp(2.4rem,6vw,4.2rem); letter-spacing:-.055em; }
+  h2 { font-size:1.65rem; }
+  h3 { font-size:1.15rem; }
+  p { margin:.22rem 0; }
   .muted { color:var(--muted); }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:clamp(16px,3vw,26px); margin-top:16px; }
-  .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-  button,.file-label { font:inherit; font-weight:650; color:var(--ink); background:#343e2e; border:1px solid #526047; border-radius:10px; padding:10px 14px; cursor:pointer; text-align:center; }
-  button:focus-visible, .file-label:focus-within, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-  button:disabled,.file-label:has(input:disabled) { opacity:.5; cursor:default; }
-  .primary { background:var(--accent); color:#263219; border-color:var(--accent); }
-  .primary.recording { background:#ffad94; border-color:#ffad94; }
-  .file-label { position:relative; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:clamp(14px,2.5vw,22px); margin-top:14px; }
+  .panel-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button,.file-label { font:inherit; font-weight:650; color:var(--ink); background:#343e2e; border:1px solid #526047; border-radius:9px; padding:8px 12px; cursor:pointer; text-align:center; }
+  button.sm,.file-label.sm { padding:5px 9px; font-size:.9rem; border-radius:7px; }
+  button:focus-visible, .file-label:focus-within, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button:disabled,.file-label:has(input:disabled) { opacity:.45; cursor:default; }
+  .primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .primary.recording { background:var(--danger); border-color:var(--danger); }
+  .danger-btn { border-color:#7d4d3f; color:#ffcab8; }
+  .toggle-btn[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .file-label { position:relative; display:inline-block; }
   .file-label input { opacity:0; position:absolute; inset:0; width:100%; cursor:pointer; }
-  #status { min-height:1.5em; margin-top:15px; }
+  #status { min-height:1.4em; margin-top:10px; }
   .error { color:#ffbc9d; }
-  progress { width:100%; margin-top:8px; accent-color:var(--accent); }
-  .settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:12px; margin-top:18px; }
-  .settings label { display:grid; gap:6px; color:var(--muted); }
-  .settings input,.settings select,td select { width:100%; padding:8px; border:1px solid #526047; border-radius:8px; background:#1d251b; color:var(--ink); font:inherit; }
-  .settings .toggle { display:flex; align-items:center; gap:7px; }
-  .settings .toggle input { width:auto; accent-color:var(--accent); }
-  #estimates,#score-hint { margin-top:12px; }
-  .pager { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:12px; }
-  .pager button { padding:6px 11px; }
-  .result-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
-  #score { display:grid; overflow:auto; color:#24271f; background:#faf2db; border-radius:12px; }
-  #score svg { display:block; fill:#24271f; }
-  .editable-note { cursor:grab; touch-action:none; }
-  .editable-note:active { cursor:grabbing; }
-  .note-hit { fill:transparent; }
-  .editable-note:focus-visible { outline:none; }
-  .editable-note:focus-visible .note-hit { stroke:#446e15; stroke-width:2; }
-  #score .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
-  #score .staff,#score .stem { stroke:#403c31; stroke-width:1.25; }
-  #score .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
-  #score .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
-  #score .clef { font-size:13px; font-weight:650; }
-  #score .measure,#score .accidental { font-size:13px; }
-  #score .rest { font-size:21px; font-family:'Segoe UI Symbol','Noto Music',serif; }
-  .score-views { display:flex; flex-wrap:wrap; gap:8px; }
-  .score-views button[aria-pressed="true"] { background:var(--accent); color:#263219; border-color:var(--accent); }
-  .engraving-controls { margin-block:12px; grid-template-columns:2fr 1.5fr 1fr; }
+  progress { width:100%; margin-top:6px; accent-color:var(--accent); }
+  .settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:12px; }
+  .settings label { display:grid; gap:4px; color:var(--muted); font-size:.92rem; }
+  .settings input,.settings select,td select,td input,.track-row input,.track-row select { width:100%; padding:7px 8px; border:1px solid #526047; border-radius:8px; background:var(--panel-deep); color:var(--ink); font:inherit; }
+  .toggle { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:.92rem; cursor:pointer; }
+  .toggle input { width:auto; accent-color:var(--accent); }
+  .project-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .project-bar select { min-width:210px; padding:8px; border:1px solid #526047; border-radius:9px; background:var(--panel-deep); color:var(--ink); font:inherit; font-weight:600; }
+  .track-list { display:grid; gap:8px; }
+  .track-row { display:grid; grid-template-columns:minmax(130px,1.3fr) repeat(4,minmax(100px,1fr)) auto; gap:8px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--panel-deep); cursor:pointer; }
+  .track-row.active { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); background:#232d1f; }
+  .track-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .badge { font-size:.78rem; padding:2px 7px; border-radius:999px; background:#343e2e; color:var(--muted); border:1px solid #4e5b44; }
+  .badge.rec { background:#3f2d24; color:#ffbc9d; border-color:#7d4d3f; }
+  .track-controls { display:flex; flex-wrap:wrap; gap:5px; align-items:center; justify-content:flex-end; }
+  .track-controls input[type="range"] { width:64px; accent-color:var(--accent); padding:0; border:none; background:transparent; }
+  .transport-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--panel-deep); border:1px solid var(--line); margin-bottom:10px; }
+  .transport-bar select,.paper-bar select { width:auto; padding:6px 8px; border:1px solid #526047; border-radius:8px; background:#252c21; color:var(--ink); font:inherit; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px; background:var(--panel-deep); border:1px solid var(--line); }
+  .tool-group { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .tool-label { color:var(--muted); font-size:.85rem; margin-right:3px; }
+  .inspector { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:#2b3525; border:1px solid var(--accent); margin-top:10px; }
+  .inspector-title { font-weight:700; color:var(--accent); font-size:.95rem; margin-right:4px; }
+  .inspector select { width:auto; padding:5px 8px; border:1px solid #526047; border-radius:7px; background:var(--panel-deep); color:var(--ink); font:inherit; font-size:.9rem; }
+  .paper-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
+  #estimates,#score-hint,#paper-status { margin-top:8px; font-size:.93rem; }
+  .pager { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .pager button { padding:6px 10px; }
   #paper-preview { margin-top:12px; }
-  .sheet-page { position:relative; box-sizing:border-box; width:min(100%, 216mm); margin:auto; aspect-ratio:2159 / 2794; overflow:hidden; color:#141414; background:white; font-family:Georgia,'Times New Roman',serif; container-type:inline-size; }
+  .sheet-page { position:relative; box-sizing:border-box; width:min(100%, 216mm); margin:auto; aspect-ratio:2159 / 2794; overflow:hidden; color:#141414; background:white; border-radius:6px; box-shadow:0 12px 36px rgba(0,0,0,.35); font-family:Georgia,'Times New Roman',serif; container-type:inline-size; }
   .sheet-page[data-paper="a4"] { width:min(100%, 210mm); aspect-ratio:2100 / 2970; }
-  .sheet-page > svg { display:block; width:100%; height:100%; }
-  .sheet-heading { position:absolute; z-index:1; inset:4.8% 7% auto; font-size:1.45cqw; }
+  .sheet-page > svg { display:block; width:100%; height:100%; user-select:none; }
+  .sheet-heading { position:absolute; z-index:1; inset:4.8% 7% auto; font-size:1.45cqw; pointer-events:none; }
   .sheet-title { overflow-wrap:anywhere; text-align:center; }
   .sheet-first .sheet-title { font-size:3.5cqw; font-weight:bold; line-height:1.08; }
   .sheet-first .sheet-title-long { font-size:2.5cqw; }
   .sheet-composer { font-size:1.8cqw; margin-top:.45em; text-align:right; overflow-wrap:anywhere; }
-  .sheet-number { position:absolute; inset:auto 7% 3.2%; text-align:center; font-size:1.55cqw; }
+  .sheet-number { position:absolute; inset:auto 7% 3.2%; text-align:center; font-size:1.55cqw; pointer-events:none; }
+  #paper-preview.mode-add .sheet-page > svg { cursor:crosshair; }
+  #paper-preview.mode-select .sheet-page g.note { cursor:grab; }
+  #paper-preview.mode-select .sheet-page g.note:active { cursor:grabbing; }
+  #paper-preview.mode-erase .sheet-page g.note { cursor:pointer; }
+  #paper-preview .sheet-page g.note { transition:fill .08s, stroke .08s; }
+  #paper-preview .sheet-page g.note:hover { fill:#2c7417; stroke:#2c7417; }
+  #paper-preview .sheet-page g.note.note-selected { fill:#2a7d10; stroke:#2a7d10; }
+  #paper-preview .sheet-page g.note.note-playing { fill:#d44b0a; stroke:#d44b0a; }
   #print-sheets { display:none; }
   @media print {
     html,body { margin:0; padding:0; min-height:0; background:white; color:#141414; color-scheme:light; }
     body.print-ready main { display:none!important; }
     body.print-ready #print-sheets { display:block; }
-    #print-sheets .sheet-page { width:100%; max-width:none; height:auto; margin:0; break-inside:avoid; break-after:page; }
+    #print-sheets .sheet-page { width:100%; max-width:none; height:auto; margin:0; border-radius:0; box-shadow:none; break-inside:avoid; break-after:page; }
     #print-sheets .sheet-page:last-child { break-after:auto; }
   }
-  summary { cursor:pointer; margin-top:18px; }
-  table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
-  th,td { padding:8px; border-bottom:1px solid var(--line); }
+  summary { cursor:pointer; margin-top:16px; font-weight:650; }
+  table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; margin-top:8px; }
+  th,td { padding:7px; border-bottom:1px solid var(--line); }
   [hidden] { display:none!important; }
-  @media(max-width:540px) { .engraving-controls { grid-template-columns:1fr; } }
-  @media(max-width:440px) { .actions button,.actions .file-label { flex:1 1 auto; } }
+  @media(max-width:860px) { .track-row { grid-template-columns:1fr 1fr; } .track-controls { grid-column:1 / -1; justify-content:flex-start; } }
+  @media(max-width:540px) { .track-row { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <main>
   <header>
     <p class="brand">St. Cecilia</p>
-    <h1>Melody Sketch</h1>
-    <p class="muted">Turn a single-note melody into sheet music or TAB. Your audio stays in this browser.</p>
+    <h1>Melody Sketch Studio</h1>
+    <p class="muted">Transcribe recordings or compose directly on engraved sheet music across multi-track projects, and compare score playback against your recording.</p>
   </header>
-  <section class="panel" aria-label="Audio input">
-    <div class="actions">
-      <button class="primary" id="record">Record melody</button>
-      <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
-      <button id="demo">Try example</button>
+
+  <section class="panel" aria-label="Project heading and settings">
+    <div class="panel-head">
+      <div class="project-bar">
+        <select id="project-select" aria-label="Active project"></select>
+        <button class="sm primary" id="new-project">+ New project</button>
+        <button class="sm" id="dup-project">Duplicate</button>
+        <button class="sm" id="export-project">Export JSON</button>
+        <label class="file-label sm">Import JSON <input type="file" id="import-project" accept=".json,application/json" aria-label="Import project JSON"></label>
+        <button class="sm danger-btn" id="delete-project">Delete</button>
+      </div>
+      <span class="muted" id="save-state" aria-live="polite">Saved locally</span>
     </div>
-    <p class="muted" id="status" role="status">Play one note at a time for up to five minutes.</p>
-    <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
     <div class="settings">
-      <div><label>Tempo (BPM)<input type="number" id="bpm" inputmode="numeric" value="100" min="30" max="300" required></label><label class="toggle"><input type="checkbox" id="tempo-auto" checked> Estimate tempo</label></div>
+      <label>Project title<input id="work-title" type="text" maxlength="100" placeholder="Untitled Project"></label>
+      <label>Composer<input id="composer" type="text" maxlength="70" placeholder="Optional"></label>
+      <div>
+        <label>Tempo (BPM)<input type="number" id="bpm" inputmode="numeric" value="100" min="30" max="300" required></label>
+        <label class="toggle"><input type="checkbox" id="tempo-auto" checked> Auto from audio</label>
+      </div>
       <label>Time signature<select id="meter"><option value="auto">Automatic</option><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
-      <label>Key of written score<select id="key"><option value="auto">Detect key</option><option value="">No key signature</option></select></label>
-      <label>Notation<select id="format"><option value="staff">Standard staff</option><option value="guitar">Guitar TAB</option><option value="bass">Bass TAB</option></select></label>
-      <label>Shortest note<select id="grid"><option value="4">Quarter</option><option value="2" selected>Eighth</option><option value="1">Sixteenth</option></select></label>
-      <label>Transpose<select id="transpose"><option value="0">Keep pitch</option></select></label>
-      <label>Clef<select id="clef"><option value="auto">Automatic</option><option value="G">Treble</option><option value="F">Bass</option></select></label>
+      <label>Key signature<select id="key"><option value="auto">Detect key</option><option value="">No key signature</option></select></label>
+      <label>Snap / Grid
+        <select id="grid">
+          <option value="12">Quarter</option>
+          <option value="8">Quarter triplet (3:2)</option>
+          <option value="6" selected>Eighth</option>
+          <option value="4">Eighth triplet (3:2)</option>
+          <option value="3">Sixteenth</option>
+        </select>
+      </label>
     </div>
     <p class="muted" id="estimates" aria-live="polite"></p>
   </section>
-  <section class="panel" id="result" aria-labelledby="result-title" hidden>
-    <div class="result-header">
-      <div><h2 id="result-title">Your score</h2><p class="muted" id="note-count"></p></div>
-      <div class="actions"><button id="play">Play score</button><button class="primary" id="download">Save MusicXML</button></div>
-    </div>
-    <div class="score-views" aria-label="Score view"><button id="show-paper" aria-pressed="true">Print layout</button><button id="show-editor" aria-pressed="false">Edit notes</button></div>
-    <div id="paper-panel">
-      <div class="settings engraving-controls">
-        <label>Title<input id="work-title" type="text" maxlength="100" placeholder="Untitled melody"></label>
-        <label>Composer<input id="composer" type="text" maxlength="70" placeholder="Optional"></label>
-        <label>Paper<select id="paper-size"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+
+  <section class="panel" aria-label="Project tracks">
+    <div class="panel-head">
+      <div>
+        <h2>Tracks</h2>
+        <p class="muted" id="tracks-summary">Click a track to edit or record into it. All unmuted tracks play and engrave together.</p>
       </div>
-      <div class="pager" aria-label="Print preview pages">
+      <div class="actions">
+        <button class="primary sm" id="add-track">+ Add track</button>
+      </div>
+    </div>
+    <div class="track-list" id="track-list"></div>
+  </section>
+
+  <section class="panel" aria-label="Audio input for active track">
+    <div class="panel-head">
+      <div>
+        <h3 id="capture-heading">Record or import audio into active track</h3>
+        <p class="muted" id="status" role="status">Record or choose an audio file, or switch to Add note below to write directly on the engraved score.</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="record">Record melody</button>
+        <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
+        <button id="demo">Try example</button>
+        <button id="retranscribe" hidden>Re-quantize recording</button>
+        <button class="danger-btn" id="clear-track">Clear track</button>
+      </div>
+    </div>
+    <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
+  </section>
+
+  <section class="panel" id="result" aria-labelledby="result-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="result-title">Engraved Score &amp; Playback</h2>
+        <p class="muted" id="note-count"></p>
+      </div>
+      <div class="actions">
+        <button id="download">Save MusicXML</button>
         <button class="primary" id="print-score" disabled>Print / Save PDF</button>
-        <button id="paper-previous" disabled>Previous page</button><span id="paper-range" role="status"></span><button id="paper-next" disabled>Next page</button>
-        <button id="retry-paper" hidden>Retry preview</button>
       </div>
-      <p class="muted" id="paper-status" role="status"></p>
-      <div id="paper-preview"></div>
     </div>
-    <div id="editor-panel" hidden>
-      <p id="score-hint" class="muted"></p>
-      <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
-      <div id="score" aria-label="Editable score" tabindex="0"></div>
-      <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+
+    <div class="transport-bar" aria-label="Playback and comparison controls">
+      <button class="primary" id="play">Play score</button>
+      <button id="play-original" disabled title="Record or import audio on the active track to compare">Play original</button>
+      <button id="play-compare" disabled title="Hear your original recording (left) alongside the synthesized score (right)">Compare (Orig + Score)</button>
+      <label class="toggle">Speed
+        <select id="playback-speed" aria-label="Playback speed">
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="play-click"> Metronome click</label>
+      <label class="toggle"><input type="checkbox" id="play-from-selected"> From selected note</label>
     </div>
+
+    <div class="toolbar" aria-label="Composing tools">
+      <div class="tool-group">
+        <span class="tool-label">Mode:</span>
+        <button class="sm toggle-btn" id="tool-select" aria-pressed="true">Select / Drag</button>
+        <button class="sm toggle-btn" id="tool-add" aria-pressed="false">Add note</button>
+        <button class="sm toggle-btn" id="tool-erase" aria-pressed="false">Erase</button>
+      </div>
+      <div class="tool-group" id="accidental-palette" aria-label="Accidental">
+        <span class="tool-label">Accidental:</span>
+      </div>
+      <div class="tool-group" id="duration-palette" aria-label="Note duration">
+        <span class="tool-label">Length:</span>
+      </div>
+      <div class="tool-group">
+        <button class="sm" id="btn-halftime" title="Double all note lengths and spacing (retroactive half-time)">Half-time ×2</button>
+        <button class="sm" id="btn-doubletime" title="Halve all note lengths and spacing (retroactive double-time)">Double-time ÷2</button>
+        <button class="sm" id="btn-quantize" title="Snap all notes in this track to the current grid">Snap grid</button>
+        <button class="sm" id="btn-add-measure">+ Measure</button>
+        <button class="sm" id="btn-undo" disabled>Undo</button>
+        <button class="sm" id="btn-redo" disabled>Redo</button>
+      </div>
+    </div>
+
+    <div class="inspector" id="note-inspector" hidden aria-label="Selected note controls">
+      <span class="inspector-title" id="insp-label">Note</span>
+      <div class="tool-group">
+        <button class="sm" id="insp-oct-down" title="Down one octave">−8va</button>
+        <button class="sm" id="insp-semi-down" title="Down one semitone">−1</button>
+        <button class="sm" id="insp-semi-up" title="Up one semitone">+1</button>
+        <button class="sm" id="insp-oct-up" title="Up one octave">+8va</button>
+      </div>
+      <div class="tool-group">
+        <button class="sm" id="insp-sharp" title="Make sharp (♯)">♯</button>
+        <button class="sm" id="insp-flat" title="Make flat (♭)">♭</button>
+        <button class="sm" id="insp-natural" title="Make natural (♮)">♮</button>
+        <button class="sm" id="insp-respell" title="Switch enharmonic spelling (e.g. F♯ ↔ G♭)">♯↔♭</button>
+      </div>
+      <div class="tool-group">
+        <button class="sm" id="insp-left" title="Move note earlier">← Beat</button>
+        <button class="sm" id="insp-right" title="Move note later">Beat →</button>
+      </div>
+      <label class="toggle">Length <select id="insp-duration" aria-label="Selected note length"></select></label>
+      <button class="sm" id="insp-triplet" title="Turn this note into a 3-note triplet group">Make triplet ×3</button>
+      <label class="toggle">Dynamic <select id="insp-dynamic" aria-label="Selected note dynamic"></select></label>
+      <label class="toggle">Articulation <select id="insp-articulation" aria-label="Selected note articulation"></select></label>
+      <label class="toggle" id="insp-tab-wrap" hidden>String <select id="insp-string" aria-label="TAB string"></select></label>
+      <button class="sm" id="insp-dup">Duplicate</button>
+      <button class="sm danger-btn" id="insp-del">Delete</button>
+    </div>
+
+    <div class="paper-bar">
+      <div class="actions">
+        <label class="toggle">Score view
+          <select id="print-scope" aria-label="Score view scope">
+            <option value="project">Full project (all tracks)</option>
+            <option value="track">Active track only</option>
+          </select>
+        </label>
+        <label class="toggle">Paper
+          <select id="paper-size" aria-label="Paper size">
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+          </select>
+        </label>
+      </div>
+      <div class="pager" aria-label="Score pages">
+        <button id="paper-previous" disabled>Previous page</button>
+        <span id="paper-range" role="status"></span>
+        <button id="paper-next" disabled>Next page</button>
+        <button id="retry-paper" hidden>Retry engraving</button>
+      </div>
+    </div>
+
+    <p id="score-hint" class="muted"></p>
+    <p id="paper-status" class="muted" role="status"></p>
+    <div id="paper-preview" class="mode-select" tabindex="0" aria-label="Interactive engraved score"></div>
+
+    <details>
+      <summary>Note list &amp; bulk editor</summary>
+      <div class="pager" id="edit-pager" aria-label="Note list pages" hidden>
+        <button id="edit-previous">Previous notes</button>
+        <span id="edit-range" role="status"></span>
+        <button id="edit-next">Next notes</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Pitch</th>
+            <th scope="col">Accidental</th>
+            <th scope="col">Length</th>
+            <th scope="col">Dynamic</th>
+            <th scope="col">Articulation</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody id="events"></tbody>
+      </table>
+    </details>
   </section>
 </main>
 <div id="print-sheets" aria-hidden="true"></div>

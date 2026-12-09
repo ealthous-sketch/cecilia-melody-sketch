@@ -20,8 +20,23 @@ export function diatonicMidi(stepIndex, key) {
   return (Math.floor(stepIndex / 7) + 1) * 12 + naturalPitches[index] + keyAccidental(key, steps[index]);
 }
 
-export function spellPitch(midi, key = null) {
+export function spellPitch(midi, key = null, preferredAccidental = '') {
   const octave = Math.floor(midi / 12) - 1;
+  const pc = modulo(midi, 12);
+  if (preferredAccidental === 'sharp') {
+    const sharpNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const [step, acc] = sharpNames[pc];
+    return { step, alter: acc ? 1 : 0, octave };
+  }
+  if (preferredAccidental === 'flat') {
+    const flatNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const [step, acc] = flatNames[pc];
+    return { step, alter: acc ? -1 : 0, octave };
+  }
+  if (preferredAccidental === 'natural') {
+    const natIdx = naturalPitches.indexOf(pc);
+    if (natIdx !== -1) return { step: steps[natIdx], alter: 0, octave };
+  }
   if (key) {
     for (let i = octave * 7 - 1; i <= octave * 7 + 7; i++) {
       if (diatonicMidi(i, key) === midi) {
@@ -31,7 +46,7 @@ export function spellPitch(midi, key = null) {
     }
   }
   const names = key?.fifths < 0 ? ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'] : ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const [step, accidental] = names[modulo(midi, 12)];
+  const [step, accidental] = names[pc];
   return { step, alter: accidental === 'b' ? -1 : accidental ? 1 : 0, octave };
 }
 

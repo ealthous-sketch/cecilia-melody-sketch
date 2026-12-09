@@ -6,133 +6,295 @@
 <title>St. Cecilia Melody Sketch</title>
 <style id="paper-rule">@page { size: Letter portrait; margin: 0; }</style>
 <style>
-  :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --panel:#252c21; --line:#424d39; font: 16px/1.5 'Aptos',system-ui,sans-serif; }
+  :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --accent-ink:#263219; --panel:#252c21; --panel-deep:#1d251b; --line:#424d39; --danger:#ffad94; font: 15px/1.45 'Aptos',system-ui,sans-serif; }
   * { box-sizing:border-box; }
   body { margin:0; color:var(--ink); background:radial-gradient(ellipse at top left,#313a25,transparent 65%) #151b14; min-height:100vh; }
-  main { max-width:1040px; margin:auto; padding:clamp(18px,5vw,58px); }
-  header { margin:14px 0 32px; }
-  .brand { color:var(--accent); font-weight:700; }
-  h1,h2 { font-family:Georgia,serif; font-weight:normal; line-height:1.1; margin:.18em 0 .38em; }
-  h1 { font-size:clamp(2.9rem,8vw,5.5rem); letter-spacing:-.065em; }
-  h2 { font-size:2rem; }
-  p { margin:.25rem 0; }
+  main { max-width:1180px; margin:auto; padding:clamp(16px,4vw,42px); }
+  header { margin:8px 0 22px; }
+  .brand { color:var(--accent); font-weight:700; letter-spacing:.02em; }
+  h1,h2,h3 { font-family:Georgia,serif; font-weight:normal; line-height:1.1; margin:.15em 0 .35em; }
+  h1 { font-size:clamp(2.4rem,6vw,4.2rem); letter-spacing:-.055em; }
+  h2 { font-size:1.65rem; }
+  h3 { font-size:1.15rem; }
+  p { margin:.22rem 0; }
   .muted { color:var(--muted); }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:clamp(16px,3vw,26px); margin-top:16px; }
-  .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-  button,.file-label { font:inherit; font-weight:650; color:var(--ink); background:#343e2e; border:1px solid #526047; border-radius:10px; padding:10px 14px; cursor:pointer; text-align:center; }
-  button:focus-visible, .file-label:focus-within, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-  button:disabled,.file-label:has(input:disabled) { opacity:.5; cursor:default; }
-  .primary { background:var(--accent); color:#263219; border-color:var(--accent); }
-  .primary.recording { background:#ffad94; border-color:#ffad94; }
-  .file-label { position:relative; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:clamp(14px,2.5vw,22px); margin-top:14px; }
+  .panel-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button,.file-label { font:inherit; font-weight:650; color:var(--ink); background:#343e2e; border:1px solid #526047; border-radius:9px; padding:8px 12px; cursor:pointer; text-align:center; }
+  button.sm,.file-label.sm { padding:5px 9px; font-size:.9rem; border-radius:7px; }
+  button:focus-visible, .file-label:focus-within, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button:disabled,.file-label:has(input:disabled) { opacity:.45; cursor:default; }
+  .primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .primary.recording { background:var(--danger); border-color:var(--danger); }
+  .danger-btn { border-color:#7d4d3f; color:#ffcab8; }
+  .toggle-btn[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .file-label { position:relative; display:inline-block; }
   .file-label input { opacity:0; position:absolute; inset:0; width:100%; cursor:pointer; }
-  #status { min-height:1.5em; margin-top:15px; }
+  #status { min-height:1.4em; margin-top:10px; }
   .error { color:#ffbc9d; }
-  progress { width:100%; margin-top:8px; accent-color:var(--accent); }
-  .settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:12px; margin-top:18px; }
-  .settings label { display:grid; gap:6px; color:var(--muted); }
-  .settings input,.settings select,td select { width:100%; padding:8px; border:1px solid #526047; border-radius:8px; background:#1d251b; color:var(--ink); font:inherit; }
-  .settings .toggle { display:flex; align-items:center; gap:7px; }
-  .settings .toggle input { width:auto; accent-color:var(--accent); }
-  #estimates,#score-hint { margin-top:12px; }
-  .pager { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:12px; }
-  .pager button { padding:6px 11px; }
-  .result-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
-  #score { display:grid; overflow:auto; color:#24271f; background:#faf2db; border-radius:12px; }
-  #score svg { display:block; fill:#24271f; }
-  .editable-note { cursor:grab; touch-action:none; }
-  .editable-note:active { cursor:grabbing; }
-  .note-hit { fill:transparent; }
-  .editable-note:focus-visible { outline:none; }
-  .editable-note:focus-visible .note-hit { stroke:#446e15; stroke-width:2; }
-  #score .fret { font-weight:750; font-size:13px; paint-order:stroke; stroke:#faf2db; stroke-width:5px; stroke-linejoin:round; }
-  #score .staff,#score .stem { stroke:#403c31; stroke-width:1.25; }
-  #score .flag { fill:none; stroke:#403c31; stroke-width:1.35; }
-  #score .open-note { fill:#faf2db; stroke:#24271f; stroke-width:1.5; }
-  #score .clef { font-size:13px; font-weight:650; }
-  #score .measure,#score .accidental { font-size:13px; }
-  #score .rest { font-size:21px; font-family:'Segoe UI Symbol','Noto Music',serif; }
-  .score-views { display:flex; flex-wrap:wrap; gap:8px; }
-  .score-views button[aria-pressed="true"] { background:var(--accent); color:#263219; border-color:var(--accent); }
-  .engraving-controls { margin-block:12px; grid-template-columns:2fr 1.5fr 1fr; }
+  progress { width:100%; margin-top:6px; accent-color:var(--accent); }
+  .settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:12px; }
+  .settings label { display:grid; gap:4px; color:var(--muted); font-size:.92rem; }
+  .settings input,.settings select,td select,td input,.track-row input,.track-row select { width:100%; padding:7px 8px; border:1px solid #526047; border-radius:8px; background:var(--panel-deep); color:var(--ink); font:inherit; }
+  .toggle { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:.92rem; cursor:pointer; }
+  .toggle input { width:auto; accent-color:var(--accent); }
+  .project-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .project-bar select { min-width:210px; padding:8px; border:1px solid #526047; border-radius:9px; background:var(--panel-deep); color:var(--ink); font:inherit; font-weight:600; }
+  .track-list { display:grid; gap:8px; }
+  .track-row { display:grid; grid-template-columns:minmax(130px,1.3fr) repeat(4,minmax(100px,1fr)) auto; gap:8px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--panel-deep); cursor:pointer; }
+  .track-row.active { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); background:#232d1f; }
+  .track-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .badge { font-size:.78rem; padding:2px 7px; border-radius:999px; background:#343e2e; color:var(--muted); border:1px solid #4e5b44; }
+  .badge.rec { background:#3f2d24; color:#ffbc9d; border-color:#7d4d3f; }
+  .track-controls { display:flex; flex-wrap:wrap; gap:5px; align-items:center; justify-content:flex-end; }
+  .track-controls input[type="range"] { width:64px; accent-color:var(--accent); padding:0; border:none; background:transparent; }
+  .transport-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--panel-deep); border:1px solid var(--line); margin-bottom:10px; }
+  .transport-bar select,.paper-bar select { width:auto; padding:6px 8px; border:1px solid #526047; border-radius:8px; background:#252c21; color:var(--ink); font:inherit; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px; background:var(--panel-deep); border:1px solid var(--line); }
+  .tool-group { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .tool-label { color:var(--muted); font-size:.85rem; margin-right:3px; }
+  .inspector { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:#2b3525; border:1px solid var(--accent); margin-top:10px; }
+  .inspector-title { font-weight:700; color:var(--accent); font-size:.95rem; margin-right:4px; }
+  .inspector select { width:auto; padding:5px 8px; border:1px solid #526047; border-radius:7px; background:var(--panel-deep); color:var(--ink); font:inherit; font-size:.9rem; }
+  .paper-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
+  #estimates,#score-hint,#paper-status { margin-top:8px; font-size:.93rem; }
+  .pager { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .pager button { padding:6px 10px; }
   #paper-preview { margin-top:12px; }
-  .sheet-page { position:relative; box-sizing:border-box; width:min(100%, 216mm); margin:auto; aspect-ratio:2159 / 2794; overflow:hidden; color:#141414; background:white; font-family:Georgia,'Times New Roman',serif; container-type:inline-size; }
+  .sheet-page { position:relative; box-sizing:border-box; width:min(100%, 216mm); margin:auto; aspect-ratio:2159 / 2794; overflow:hidden; color:#141414; background:white; border-radius:6px; box-shadow:0 12px 36px rgba(0,0,0,.35); font-family:Georgia,'Times New Roman',serif; container-type:inline-size; }
   .sheet-page[data-paper="a4"] { width:min(100%, 210mm); aspect-ratio:2100 / 2970; }
-  .sheet-page > svg { display:block; width:100%; height:100%; }
-  .sheet-heading { position:absolute; z-index:1; inset:4.8% 7% auto; font-size:1.45cqw; }
+  .sheet-page > svg { display:block; width:100%; height:100%; user-select:none; }
+  .sheet-heading { position:absolute; z-index:1; inset:4.8% 7% auto; font-size:1.45cqw; pointer-events:none; }
   .sheet-title { overflow-wrap:anywhere; text-align:center; }
   .sheet-first .sheet-title { font-size:3.5cqw; font-weight:bold; line-height:1.08; }
   .sheet-first .sheet-title-long { font-size:2.5cqw; }
   .sheet-composer { font-size:1.8cqw; margin-top:.45em; text-align:right; overflow-wrap:anywhere; }
-  .sheet-number { position:absolute; inset:auto 7% 3.2%; text-align:center; font-size:1.55cqw; }
+  .sheet-number { position:absolute; inset:auto 7% 3.2%; text-align:center; font-size:1.55cqw; pointer-events:none; }
+  #paper-preview.mode-add .sheet-page > svg { cursor:crosshair; }
+  #paper-preview.mode-select .sheet-page g.note { cursor:grab; }
+  #paper-preview.mode-select .sheet-page g.note:active { cursor:grabbing; }
+  #paper-preview.mode-erase .sheet-page g.note { cursor:pointer; }
+  #paper-preview .sheet-page g.note { transition:fill .08s, stroke .08s; }
+  #paper-preview .sheet-page g.note:hover { fill:#2c7417; stroke:#2c7417; }
+  #paper-preview .sheet-page g.note.note-selected { fill:#2a7d10; stroke:#2a7d10; }
+  #paper-preview .sheet-page g.note.note-playing { fill:#d44b0a; stroke:#d44b0a; }
   #print-sheets { display:none; }
   @media print {
     html,body { margin:0; padding:0; min-height:0; background:white; color:#141414; color-scheme:light; }
     body.print-ready main { display:none!important; }
     body.print-ready #print-sheets { display:block; }
-    #print-sheets .sheet-page { width:100%; max-width:none; height:auto; margin:0; break-inside:avoid; break-after:page; }
+    #print-sheets .sheet-page { width:100%; max-width:none; height:auto; margin:0; border-radius:0; box-shadow:none; break-inside:avoid; break-after:page; }
     #print-sheets .sheet-page:last-child { break-after:auto; }
   }
-  summary { cursor:pointer; margin-top:18px; }
-  table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
-  th,td { padding:8px; border-bottom:1px solid var(--line); }
+  summary { cursor:pointer; margin-top:16px; font-weight:650; }
+  table { width:100%; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; margin-top:8px; }
+  th,td { padding:7px; border-bottom:1px solid var(--line); }
   [hidden] { display:none!important; }
-  @media(max-width:540px) { .engraving-controls { grid-template-columns:1fr; } }
-  @media(max-width:440px) { .actions button,.actions .file-label { flex:1 1 auto; } }
+  @media(max-width:860px) { .track-row { grid-template-columns:1fr 1fr; } .track-controls { grid-column:1 / -1; justify-content:flex-start; } }
+  @media(max-width:540px) { .track-row { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <main>
   <header>
     <p class="brand">St. Cecilia</p>
-    <h1>Melody Sketch</h1>
-    <p class="muted">Turn a single-note melody into sheet music or TAB. Your audio stays in this browser.</p>
+    <h1>Melody Sketch Studio</h1>
+    <p class="muted">Transcribe recordings or compose directly on engraved sheet music across multi-track projects, and compare score playback against your recording.</p>
   </header>
-  <section class="panel" aria-label="Audio input">
-    <div class="actions">
-      <button class="primary" id="record">Record melody</button>
-      <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
-      <button id="demo">Try example</button>
+
+  <section class="panel" aria-label="Project heading and settings">
+    <div class="panel-head">
+      <div class="project-bar">
+        <select id="project-select" aria-label="Active project"></select>
+        <button class="sm primary" id="new-project">+ New project</button>
+        <button class="sm" id="dup-project">Duplicate</button>
+        <button class="sm" id="export-project">Export JSON</button>
+        <label class="file-label sm">Import JSON <input type="file" id="import-project" accept=".json,application/json" aria-label="Import project JSON"></label>
+        <button class="sm danger-btn" id="delete-project">Delete</button>
+      </div>
+      <span class="muted" id="save-state" aria-live="polite">Saved locally</span>
     </div>
-    <p class="muted" id="status" role="status">Play one note at a time for up to five minutes.</p>
-    <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
     <div class="settings">
-      <div><label>Tempo (BPM)<input type="number" id="bpm" inputmode="numeric" value="100" min="30" max="300" required></label><label class="toggle"><input type="checkbox" id="tempo-auto" checked> Estimate tempo</label></div>
+      <label>Project title<input id="work-title" type="text" maxlength="100" placeholder="Untitled Project"></label>
+      <label>Composer<input id="composer" type="text" maxlength="70" placeholder="Optional"></label>
+      <div>
+        <label>Tempo (BPM)<input type="number" id="bpm" inputmode="numeric" value="100" min="30" max="300" required></label>
+        <label class="toggle"><input type="checkbox" id="tempo-auto" checked> Auto from audio</label>
+      </div>
       <label>Time signature<select id="meter"><option value="auto">Automatic</option><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
-      <label>Key of written score<select id="key"><option value="auto">Detect key</option><option value="">No key signature</option></select></label>
-      <label>Notation<select id="format"><option value="staff">Standard staff</option><option value="guitar">Guitar TAB</option><option value="bass">Bass TAB</option></select></label>
-      <label>Shortest note<select id="grid"><option value="4">Quarter</option><option value="2" selected>Eighth</option><option value="1">Sixteenth</option></select></label>
-      <label>Transpose<select id="transpose"><option value="0">Keep pitch</option></select></label>
-      <label>Clef<select id="clef"><option value="auto">Automatic</option><option value="G">Treble</option><option value="F">Bass</option></select></label>
+      <label>Key signature<select id="key"><option value="auto">Detect key</option><option value="">No key signature</option></select></label>
+      <label>Snap / Grid
+        <select id="grid">
+          <option value="12">Quarter</option>
+          <option value="8">Quarter triplet (3:2)</option>
+          <option value="6" selected>Eighth</option>
+          <option value="4">Eighth triplet (3:2)</option>
+          <option value="3">Sixteenth</option>
+        </select>
+      </label>
     </div>
     <p class="muted" id="estimates" aria-live="polite"></p>
   </section>
-  <section class="panel" id="result" aria-labelledby="result-title" hidden>
-    <div class="result-header">
-      <div><h2 id="result-title">Your score</h2><p class="muted" id="note-count"></p></div>
-      <div class="actions"><button id="play">Play score</button><button class="primary" id="download">Save MusicXML</button></div>
-    </div>
-    <div class="score-views" aria-label="Score view"><button id="show-paper" aria-pressed="true">Print layout</button><button id="show-editor" aria-pressed="false">Edit notes</button></div>
-    <div id="paper-panel">
-      <div class="settings engraving-controls">
-        <label>Title<input id="work-title" type="text" maxlength="100" placeholder="Untitled melody"></label>
-        <label>Composer<input id="composer" type="text" maxlength="70" placeholder="Optional"></label>
-        <label>Paper<select id="paper-size"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+
+  <section class="panel" aria-label="Project tracks">
+    <div class="panel-head">
+      <div>
+        <h2>Tracks</h2>
+        <p class="muted" id="tracks-summary">Click a track to edit or record into it. All unmuted tracks play and engrave together.</p>
       </div>
-      <div class="pager" aria-label="Print preview pages">
+      <div class="actions">
+        <button class="primary sm" id="add-track">+ Add track</button>
+      </div>
+    </div>
+    <div class="track-list" id="track-list"></div>
+  </section>
+
+  <section class="panel" aria-label="Audio input for active track">
+    <div class="panel-head">
+      <div>
+        <h3 id="capture-heading">Record or import audio into active track</h3>
+        <p class="muted" id="status" role="status">Record or choose an audio file, or switch to Add note below to write directly on the engraved score.</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="record">Record melody</button>
+        <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
+        <button id="demo">Try example</button>
+        <button id="retranscribe" hidden>Re-quantize recording</button>
+        <button class="danger-btn" id="clear-track">Clear track</button>
+      </div>
+    </div>
+    <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
+  </section>
+
+  <section class="panel" id="result" aria-labelledby="result-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="result-title">Engraved Score &amp; Playback</h2>
+        <p class="muted" id="note-count"></p>
+      </div>
+      <div class="actions">
+        <button id="download">Save MusicXML</button>
         <button class="primary" id="print-score" disabled>Print / Save PDF</button>
-        <button id="paper-previous" disabled>Previous page</button><span id="paper-range" role="status"></span><button id="paper-next" disabled>Next page</button>
-        <button id="retry-paper" hidden>Retry preview</button>
       </div>
-      <p class="muted" id="paper-status" role="status"></p>
-      <div id="paper-preview"></div>
     </div>
-    <div id="editor-panel" hidden>
-      <p id="score-hint" class="muted"></p>
-      <div class="pager" id="score-pager" aria-label="Score pages" hidden><button id="score-previous">Previous measures</button><span id="score-range" role="status"></span><button id="score-next">Next measures</button></div>
-      <div id="score" aria-label="Editable score" tabindex="0"></div>
-      <details><summary>Correct detected notes</summary><div class="pager" id="edit-pager" aria-label="Note correction pages" hidden><button id="edit-previous">Previous notes</button><span id="edit-range" role="status"></span><button id="edit-next">Next notes</button></div><table><thead><tr><th scope="col">Starts</th><th scope="col">Detected</th><th scope="col">Correction</th></tr></thead><tbody id="events"></tbody></table></details>
+
+    <div class="transport-bar" aria-label="Playback and comparison controls">
+      <button class="primary" id="play">Play score</button>
+      <button id="play-original" disabled title="Record or import audio on the active track to compare">Play original</button>
+      <button id="play-compare" disabled title="Hear your original recording (left) alongside the synthesized score (right)">Compare (Orig + Score)</button>
+      <label class="toggle">Speed
+        <select id="playback-speed" aria-label="Playback speed">
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+        </select>
+      </label>
+      <label class="toggle"><input type="checkbox" id="play-click"> Metronome click</label>
+      <label class="toggle"><input type="checkbox" id="play-from-selected"> From selected note</label>
     </div>
+
+    <div class="toolbar" aria-label="Composing tools">
+      <div class="tool-group">
+        <span class="tool-label">Mode:</span>
+        <button class="sm toggle-btn" id="tool-select" aria-pressed="true">Select / Drag</button>
+        <button class="sm toggle-btn" id="tool-add" aria-pressed="false">Add note</button>
+        <button class="sm toggle-btn" id="tool-erase" aria-pressed="false">Erase</button>
+      </div>
+      <div class="tool-group" id="accidental-palette" aria-label="Accidental">
+        <span class="tool-label">Accidental:</span>
+      </div>
+      <div class="tool-group" id="duration-palette" aria-label="Note duration">
+        <span class="tool-label">Length:</span>
+      </div>
+      <div class="tool-group">
+        <button class="sm" id="btn-halftime" title="Double all note lengths and spacing (retroactive half-time)">Half-time ×2</button>
+        <button class="sm" id="btn-doubletime" title="Halve all note lengths and spacing (retroactive double-time)">Double-time ÷2</button>
+        <button class="sm" id="btn-quantize" title="Snap all notes in this track to the current grid">Snap grid</button>
+        <button class="sm" id="btn-add-measure">+ Measure</button>
+        <button class="sm" id="btn-undo" disabled>Undo</button>
+        <button class="sm" id="btn-redo" disabled>Redo</button>
+      </div>
+    </div>
+
+    <div class="inspector" id="note-inspector" hidden aria-label="Selected note controls">
+      <span class="inspector-title" id="insp-label">Note</span>
+      <div class="tool-group">
+        <button class="sm" id="insp-oct-down" title="Down one octave">−8va</button>
+        <button class="sm" id="insp-semi-down" title="Down one semitone">−1</button>
+        <button class="sm" id="insp-semi-up" title="Up one semitone">+1</button>
+        <button class="sm" id="insp-oct-up" title="Up one octave">+8va</button>
+      </div>
+      <div class="tool-group">
+        <button class="sm" id="insp-sharp" title="Make sharp (♯)">♯</button>
+        <button class="sm" id="insp-flat" title="Make flat (♭)">♭</button>
+        <button class="sm" id="insp-natural" title="Make natural (♮)">♮</button>
+        <button class="sm" id="insp-respell" title="Switch enharmonic spelling (e.g. F♯ ↔ G♭)">♯↔♭</button>
+      </div>
+      <div class="tool-group">
+        <button class="sm" id="insp-left" title="Move note earlier">← Beat</button>
+        <button class="sm" id="insp-right" title="Move note later">Beat →</button>
+      </div>
+      <label class="toggle">Length <select id="insp-duration" aria-label="Selected note length"></select></label>
+      <button class="sm" id="insp-triplet" title="Turn this note into a 3-note triplet group">Make triplet ×3</button>
+      <label class="toggle">Dynamic <select id="insp-dynamic" aria-label="Selected note dynamic"></select></label>
+      <label class="toggle">Articulation <select id="insp-articulation" aria-label="Selected note articulation"></select></label>
+      <label class="toggle" id="insp-tab-wrap" hidden>String <select id="insp-string" aria-label="TAB string"></select></label>
+      <button class="sm" id="insp-dup">Duplicate</button>
+      <button class="sm danger-btn" id="insp-del">Delete</button>
+    </div>
+
+    <div class="paper-bar">
+      <div class="actions">
+        <label class="toggle">Score view
+          <select id="print-scope" aria-label="Score view scope">
+            <option value="project">Full project (all tracks)</option>
+            <option value="track">Active track only</option>
+          </select>
+        </label>
+        <label class="toggle">Paper
+          <select id="paper-size" aria-label="Paper size">
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+          </select>
+        </label>
+      </div>
+      <div class="pager" aria-label="Score pages">
+        <button id="paper-previous" disabled>Previous page</button>
+        <span id="paper-range" role="status"></span>
+        <button id="paper-next" disabled>Next page</button>
+        <button id="retry-paper" hidden>Retry engraving</button>
+      </div>
+    </div>
+
+    <p id="score-hint" class="muted"></p>
+    <p id="paper-status" class="muted" role="status"></p>
+    <div id="paper-preview" class="mode-select" tabindex="0" aria-label="Interactive engraved score"></div>
+
+    <details>
+      <summary>Note list &amp; bulk editor</summary>
+      <div class="pager" id="edit-pager" aria-label="Note list pages" hidden>
+        <button id="edit-previous">Previous notes</button>
+        <span id="edit-range" role="status"></span>
+        <button id="edit-next">Next notes</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Pitch</th>
+            <th scope="col">Accidental</th>
+            <th scope="col">Length</th>
+            <th scope="col">Dynamic</th>
+            <th scope="col">Articulation</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody id="events"></tbody>
+      </table>
+    </details>
   </section>
 </main>
 <div id="print-sheets" aria-hidden="true"></div>
@@ -371,8 +533,23 @@ function diatonicMidi(stepIndex, key) {
   return (Math.floor(stepIndex / 7) + 1) * 12 + naturalPitches[index] + keyAccidental(key, steps[index]);
 }
 
-function spellPitch(midi, key = null) {
+function spellPitch(midi, key = null, preferredAccidental = '') {
   const octave = Math.floor(midi / 12) - 1;
+  const pc = modulo(midi, 12);
+  if (preferredAccidental === 'sharp') {
+    const sharpNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const [step, acc] = sharpNames[pc];
+    return { step, alter: acc ? 1 : 0, octave };
+  }
+  if (preferredAccidental === 'flat') {
+    const flatNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const [step, acc] = flatNames[pc];
+    return { step, alter: acc ? -1 : 0, octave };
+  }
+  if (preferredAccidental === 'natural') {
+    const natIdx = naturalPitches.indexOf(pc);
+    if (natIdx !== -1) return { step: steps[natIdx], alter: 0, octave };
+  }
   if (key) {
     for (let i = octave * 7 - 1; i <= octave * 7 + 7; i++) {
       if (diatonicMidi(i, key) === midi) {
@@ -382,7 +559,7 @@ function spellPitch(midi, key = null) {
     }
   }
   const names = key?.fifths < 0 ? ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'] : ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const [step, accidental] = names[modulo(midi, 12)];
+  const [step, accidental] = names[pc];
   return { step, alter: accidental === 'b' ? -1 : accidental ? 1 : 0, octave };
 }
 
@@ -546,9 +723,129 @@ async function detectMelody(samples, rate, { minimum = 38, onProgress = () => {}
 }
 
 const durations = [
-  [16, 'whole', 0], [12, 'half', 1], [8, 'half', 0], [6, 'quarter', 1],
-  [4, 'quarter', 0], [3, 'eighth', 1], [2, 'eighth', 0], [1, '16th', 0]
+  [16, 'whole', 0, false], [12, 'half', 1, false], [8, 'half', 0, false], [6, 'quarter', 1, false],
+  [4, 'quarter', 0, false], [3, 'eighth', 1, false], [2, 'eighth', 0, false], [1, '16th', 0, false]
 ];
+
+const durations12 = [
+  [48, 'whole', 0, false],
+  [36, 'half', 1, false],
+  [24, 'half', 0, false],
+  [18, 'quarter', 1, false],
+  [12, 'quarter', 0, false],
+  [9, 'eighth', 1, false],
+  [8, 'quarter', 0, true],
+  [6, 'eighth', 0, false],
+  [4, 'eighth', 0, true],
+  [3, '16th', 0, false],
+  [2, '16th', 0, true],
+  [1, '32nd', 0, true]
+];
+
+function buildMeasures(events, beats, minMeasures = 0, divisions = 4) {
+  const table = divisions === 12 ? durations12 : durations;
+  const measureSize = beats * divisions;
+  const halfBar = 2 * divisions;
+  const measures = [];
+  let cursor = 0;
+
+  function append(event, length) {
+    const total = length;
+    while (length > 0) {
+      const measure = Math.floor(cursor / measureSize);
+      const offset = cursor % measureSize;
+      const room = measureSize - offset;
+      const measureRest = event === null && offset === 0 && length >= measureSize;
+      const beatOffset = offset % divisions;
+      const middleBar = beats === 4 && offset > 0 && offset < halfBar && offset + length > halfBar;
+
+      // Preserve quarter-note triplets (size 8 in divisions=12) across beat boundaries when aligned to half-bar thirds
+      const isQuarterTriplet = divisions === 12 && length === 8 && offset % 8 === 0 && room >= 8;
+      // Preserve eighth-note triplet subdivisions (size 4 in divisions=12) when aligned inside a beat
+      const isEighthTriplet = divisions === 12 && (length === 4 || (beatOffset === 4 || beatOffset === 8)) && offset % 4 === 0 && room >= 4 && length >= 4;
+
+      let chosen;
+      if (measureRest) {
+        chosen = [measureSize, 'whole', 0, false];
+      } else if (isQuarterTriplet) {
+        chosen = [8, 'quarter', 0, true];
+      } else if (isEighthTriplet && (length === 4 || (beatOffset % 4 === 0 && beatOffset % 3 !== 0))) {
+        chosen = [4, 'eighth', 0, true];
+      } else {
+        const limit = Math.min(room, length, beatOffset ? divisions - beatOffset : middleBar ? halfBar - offset : room);
+        chosen = table.find(([size]) => size <= limit) ?? table.at(-1);
+      }
+
+      const [size, type, dots, tuplet] = chosen;
+      if (!measures[measure]) measures[measure] = [];
+      measures[measure].push({
+        id: event?.id ?? null,
+        midi: event?.midi ?? null,
+        sourceIndex: event?.sourceIndex,
+        tab: event?.tab ?? null,
+        accidental: event?.accidental ?? '',
+        dynamic: event !== null && length === total ? (event.dynamic ?? '') : '',
+        articulation: event !== null && length === total ? (event.articulation ?? '') : '',
+        tick: cursor,
+        size, type, dots,
+        tuplet: tuplet ? 3 : 0,
+        measureRest,
+        tieStop: event !== null && length < total,
+        tieStart: event !== null && length > size
+      });
+      length -= size;
+      cursor += size;
+    }
+  }
+
+  for (const event of events) {
+    if (event.start > cursor) append(null, event.start - cursor);
+    append(event, event.length);
+  }
+  if (cursor % measureSize) append(null, measureSize - cursor % measureSize);
+  while (measures.length < minMeasures) append(null, measureSize);
+  return measures;
+}
+
+function scoreFromEvents(rawEvents, { bpm = 100, transpose = 0, clef = 'auto', beats = 4, keyId = '', format = 'staff', minMeasures = 0, divisions = 4 } = {}) {
+  const key = keyChoices.find(choice => choice.id === keyId) ?? null;
+  const tuning = tabTunings[format] ?? null;
+  if (!Number.isInteger(bpm) || bpm < 30 || bpm > 300 || ![4, 12].includes(divisions) ||
+      !Number.isInteger(transpose) || Math.abs(transpose) > 24 || ![2, 3, 4].includes(beats) ||
+      !['auto', 'G', 'F'].includes(clef) || (keyId && !key) ||
+      !['staff', 'guitar', 'bass'].includes(format)) throw new Error('Invalid score settings.');
+  const ordered = rawEvents
+    .filter(item => Number.isInteger(item.midi) && Number.isInteger(item.start) && item.start >= 0 && Number.isInteger(item.length) && item.length >= 1)
+    .slice()
+    .sort((a, b) => a.start - b.start || String(a.id ?? '').localeCompare(String(b.id ?? '')));
+  const events = [];
+  let next = 0;
+  let previousPosition = null;
+  for (let i = 0; i < ordered.length; i++) {
+    const item = ordered[i];
+    const start = Math.max(next, item.start);
+    const midi = Math.min(127, Math.max(0, item.midi + transpose));
+    const tab = tuning ? tabPosition(midi, tuning, previousPosition, item.string) : null;
+    events.push({
+      id: item.id ?? i + 1,
+      midi,
+      start,
+      length: item.length,
+      time: start * (60 / bpm / divisions),
+      sourceIndex: item.sourceIndex ?? i,
+      string: item.string ?? null,
+      accidental: item.accidental ?? '',
+      dynamic: item.dynamic ?? '',
+      articulation: item.articulation ?? '',
+      tab
+    });
+    if (tab) previousPosition = tab;
+    next = start + item.length;
+  }
+  const selectedClef = clef === 'auto' ? (events.length && events.reduce((total, note) => total + note.midi, 0) < events.length * 55 ? 'F' : 'G') : clef;
+  const measures = buildMeasures(events, beats, minMeasures, divisions);
+  return { bpm, beats, divisions, clef: selectedClef, events, measures, key, tuning, format };
+}
 
 function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto', beats = 4, origin = notes[0]?.start ?? 0, keyId = '', format = 'staff' } = {}) {
   const key = keyChoices.find(choice => choice.id === keyId) ?? null;
@@ -558,7 +855,6 @@ function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto',
       !['auto', 'G', 'F'].includes(clef) || !Number.isFinite(origin) || (keyId && !key) ||
       !['staff', 'guitar', 'bass'].includes(format)) throw new Error('Invalid score settings.');
   const events = [];
-  const measureSize = beats * 4;
   const quantum = 60 / bpm / (4 / grid);
   const tick = time => Math.max(0, Math.round((time - origin) / quantum) * grid);
   let next = 0;
@@ -569,37 +865,21 @@ function scoreMelody(notes, { bpm = 100, grid = 2, transpose = 0, clef = 'auto',
     const end = Math.max(start + grid, tick(note.end));
     const midi = Math.min(127, Math.max(0, note.midi + transpose));
     const tab = tuning ? tabPosition(midi, tuning, previousPosition, note.string) : null;
-    events.push({ midi, start, length: end - start, time: note.start - origin, sourceIndex: note.sourceIndex ?? events.length, tab });
+    events.push({
+      id: note.id ?? events.length + 1,
+      midi, start, length: end - start, time: note.start - origin,
+      sourceIndex: note.sourceIndex ?? events.length,
+      accidental: note.accidental ?? '',
+      dynamic: note.dynamic ?? '',
+      articulation: note.articulation ?? '',
+      tab
+    });
     if (tab) previousPosition = tab;
     next = end;
   }
   const selectedClef = clef === 'auto' ? (events.reduce((total, note) => total + note.midi, 0) < events.length * 55 ? 'F' : 'G') : clef;
-  const measures = [];
-  let cursor = 0;
-  function append(event, length) {
-    const total = length;
-    while (length > 0) {
-      const measure = Math.floor(cursor / measureSize);
-      const offset = cursor % measureSize;
-      const room = measureSize - offset;
-      const measureRest = event === null && offset === 0 && length >= measureSize;
-      const beatOffset = offset % 4;
-      const middleBar = beats === 4 && offset > 0 && offset < 8 && offset + length > 8;
-      const limit = Math.min(room, length, beatOffset ? 4 - beatOffset : middleBar ? 8 - offset : room);
-      const [size, type, dots] = measureRest ? [measureSize, 'whole', 0] : durations.find(([size]) => size <= limit);
-      if (!measures[measure]) measures[measure] = [];
-      measures[measure].push({ midi: event?.midi ?? null, sourceIndex: event?.sourceIndex, tab: event?.tab, size, type, dots, measureRest,
-        tieStop: event !== null && length < total, tieStart: event !== null && length > size });
-      length -= size;
-      cursor += size;
-    }
-  }
-  for (const event of events) {
-    append(null, event.start - cursor);
-    append(event, event.length);
-  }
-  if (cursor % measureSize) append(null, measureSize - cursor % measureSize);
-  return { bpm, beats, clef: selectedClef, events, measures, key, tuning, format };
+  const measures = buildMeasures(events, beats, 0, 4);
+  return { bpm, beats, divisions: 4, clef: selectedClef, events, measures, key, tuning, format };
 }
 
 const writtenPitch = spellPitch;
@@ -608,11 +888,15 @@ function scoreXmlText(text) {
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-function beamMarkup(notes) {
+function xmlSafeId(raw) {
+  return String(raw).replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
+function beamMarkup(notes, divisions = 4) {
   let start = 0;
   const positions = notes.map(note => { const at = start; start += note.size; return at; });
   const eligible = (note, level) => note && note.midi !== null && (note.type === '16th' || (level === 1 && note.type === 'eighth'));
-  const group = index => Math.floor(positions[index] / 4);
+  const group = index => Math.floor(positions[index] / divisions);
   const connects = (index, other, level) => eligible(notes[other], level) && group(index) === group(other);
   return notes.map((note, index) => {
     if (!eligible(note, 1)) return '';
@@ -626,31 +910,78 @@ function beamMarkup(notes) {
   });
 }
 
-function musicXML(score, { title = 'Untitled melody', composer = '' } = {}) {
-  if (score.tuning && score.events.some(event => !event.tab)) throw new Error('Some notes are outside the TAB range. Correct them or export standard notation.');
+function tupletFlags(notes) {
+  const flags = notes.map(() => '');
+  let i = 0;
+  while (i < notes.length) {
+    if (!notes[i].tuplet) { i++; continue; }
+    const type = notes[i].type;
+    let j = i;
+    while (j < notes.length && notes[j].tuplet && notes[j].type === type && j - i < 3) j++;
+    const count = j - i;
+    if (count >= 2) {
+      flags[i] = 'start';
+      flags[j - 1] = 'stop';
+    }
+    i = j;
+  }
+  return flags;
+}
+
+function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds = false) {
+  const divisions = score.divisions ?? 4;
   const key = score.key ? `<key${score.tuning ? ' print-object="no"' : ''}><fifths>${score.key.fifths}</fifths><mode>${score.key.mode}</mode></key>` : '';
   const clef = score.tuning ? `<clef><sign>TAB</sign><line>${score.tuning.length - 1}</line></clef>` : `<clef><sign>${score.clef}</sign><line>${score.clef === 'F' ? 4 : 2}</line></clef>`;
   const staffDetails = score.tuning ? `<staff-details><staff-lines>${score.tuning.length}</staff-lines>${score.tuning.slice().reverse().map((midi, i) => {
     const { step, octave } = writtenPitch(midi);
     return `<staff-tuning line="${i + 1}"><tuning-step>${step}</tuning-step><tuning-octave>${octave}</tuning-octave></staff-tuning>`;
   }).join('')}</staff-details>` : '';
-  const measures = score.measures.map((notes, index) => {
-    const setup = index ? '' : `<attributes><divisions>4</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes><direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>`;
-    const beams = beamMarkup(notes);
+  const segCounts = new Map();
+  return score.measures.map((notes, index) => {
+    const tempo = includeTempo ? `<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>` : '';
+    const setup = index ? '' : `<attributes><divisions>${divisions}</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes>${tempo}`;
+    const beams = beamMarkup(notes, divisions);
+    const tuplets = tupletFlags(notes);
+    const measureAccidentals = new Map();
     const contents = notes.map((note, i) => {
+      const dynamicDir = note.dynamic ? `<direction placement="below"><direction-type><dynamics><${note.dynamic}/></dynamics></direction-type></direction>\n` : '';
+      let accidentalTag = '';
       const pitch = note.midi === null ? (note.measureRest ? '<rest measure="yes"/>' : '<rest/>') : (() => {
-        const p = writtenPitch(note.midi, score.key);
+        const p = writtenPitch(note.midi, score.key, note.accidental);
+        if (!score.tuning && !note.tieStop) {
+          const pitchKey = `${p.step}${p.octave}`;
+          const activeAlter = measureAccidentals.has(pitchKey) ? measureAccidentals.get(pitchKey) : keyAccidental(score.key, p.step);
+          if (p.alter !== activeAlter || (note.accidental === 'natural' && p.alter === 0 && activeAlter !== 0)) {
+            accidentalTag = `<accidental>${p.alter > 0 ? 'sharp' : p.alter < 0 ? 'flat' : 'natural'}</accidental>`;
+            measureAccidentals.set(pitchKey, p.alter);
+          }
+        }
         return `<pitch><step>${p.step}</step>${p.alter ? `<alter>${p.alter}</alter>` : ''}<octave>${p.octave}</octave></pitch>`;
       })();
       const ties = [note.tieStop ? 'stop' : '', note.tieStart ? 'start' : ''].filter(Boolean);
       const technical = note.tab ? `<technical><string>${note.tab.string}</string><fret>${note.tab.fret}</fret></technical>` : '';
-      const notation = ties.map(type => `<tied type="${type}"/>`).join('') + technical;
+      const artic = note.articulation ? `<articulations><${note.articulation}/></articulations>` : '';
+      const tupletNotation = tuplets[i] === 'start' ? '<tuplet type="start" bracket="yes"/>' : tuplets[i] === 'stop' ? '<tuplet type="stop"/>' : '';
+      const notation = ties.map(type => `<tied type="${type}"/>`).join('') + tupletNotation + technical + artic;
       const type = note.measureRest ? '' : `<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}`;
-      return `<note>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${beams[i]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
+      const timeMod = note.tuplet ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : '';
+      let idAttr = '';
+      if (includeIds && note.midi !== null && note.id != null) {
+        const keyId = String(note.id);
+        const seg = segCounts.get(keyId) ?? 0;
+        segCounts.set(keyId, seg + 1);
+        idAttr = ` id="cn_p${partIndex}_e${xmlSafeId(keyId)}_s${seg}"`;
+      }
+      return `${dynamicDir}<note${idAttr}>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${accidentalTag}${timeMod}${beams[i]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
     }).join('\n');
     const finish = index === score.measures.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
     return `<measure number="${index + 1}">${setup}\n${contents}\n${finish}</measure>`;
   }).join('\n');
+}
+
+function musicXML(score, { title = 'Untitled melody', composer = '', includeIds = false } = {}) {
+  if (score.tuning && score.events.some(event => !event.tab)) throw new Error('Some notes are outside the TAB range. Correct them or export standard notation.');
+  const measures = partMeasuresXML(score, true, 0, includeIds);
   const heading = scoreXmlText(title.trim() || 'Untitled melody');
   const author = scoreXmlText(composer.trim());
   const identification = author ? `<identification><creator type="composer">${author}</creator></identification>` : '';
@@ -658,7 +989,337 @@ function musicXML(score, { title = 'Untitled melody', composer = '' } = {}) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>${heading}</work-title></work><movement-title>${heading}</movement-title>${identification}${credits}<part-list><score-part id="P1"><part-name print-object="no">${score.tuning ? 'Tablature' : 'Melody'}</part-name></score-part></part-list><part id="P1">\n${measures}\n</part></score-partwise>\n`;
 }
 
+function multiPartMusicXML(parts, { title = 'Untitled project', composer = '', includeIds = false } = {}) {
+  if (!parts.length) throw new Error('Add at least one track to export.');
+  const divisions = parts[0].score.divisions ?? 4;
+  const maxMeasures = Math.max(1, ...parts.map(part => part.score.measures.length));
+  const padded = parts.map(part => {
+    if (part.score.tuning && part.score.events.some(event => !event.tab)) {
+      throw new Error(`Some notes in "${part.name}" are outside the TAB range. Correct them or switch to staff notation.`);
+    }
+    const measures = buildMeasures(part.score.events, part.score.beats, maxMeasures, part.score.divisions ?? divisions);
+    return { name: part.name, score: { ...part.score, measures } };
+  });
+  const heading = scoreXmlText(title.trim() || 'Untitled project');
+  const author = scoreXmlText(composer.trim());
+  const identification = author ? `<identification><creator type="composer">${author}</creator></identification>` : '';
+  const credits = `<credit page="1"><credit-type>title</credit-type><credit-words justify="center" halign="center" valign="top" font-size="22" font-weight="bold">${heading}</credit-words></credit>${author ? `<credit page="1"><credit-type>composer</credit-type><credit-words justify="right" halign="right" valign="top" font-size="12">${author}</credit-words></credit>` : ''}`;
+  const partList = padded.map((part, i) => `<score-part id="P${i + 1}"><part-name>${scoreXmlText(part.name || `Track ${i + 1}`)}</part-name></score-part>`).join('');
+  const partBodies = padded.map((part, i) => `<part id="P${i + 1}">\n${partMeasuresXML(part.score, i === 0, i, includeIds)}\n</part>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>${heading}</work-title></work><movement-title>${heading}</movement-title>${identification}${credits}<part-list>${partList}</part-list>\n${partBodies}\n</part-list-end-removed>\n`.replace('</part-list-end-removed>', '</score-partwise>');
+}
+
 function labelNote(midi) { return noteName(midi); }
+
+const studioDivisions = 12;
+
+const instrumentChoices = [
+  { id: 'piano', name: 'Piano' },
+  { id: 'guitar', name: 'Acoustic Guitar' },
+  { id: 'bass', name: 'Electric Bass' },
+  { id: 'strings', name: 'Strings' },
+  { id: 'flute', name: 'Flute' },
+  { id: 'synth', name: 'Warm Synth' }
+];
+
+const accidentalChoices = [
+  { id: '', label: 'Auto' },
+  { id: 'sharp', label: '♯' },
+  { id: 'flat', label: '♭' },
+  { id: 'natural', label: '♮' }
+];
+
+const dynamicChoices = [
+  { id: '', label: 'None', gain: 0.22 },
+  { id: 'pp', label: 'pp', gain: 0.08 },
+  { id: 'p', label: 'p', gain: 0.13 },
+  { id: 'mp', label: 'mp', gain: 0.17 },
+  { id: 'mf', label: 'mf', gain: 0.22 },
+  { id: 'f', label: 'f', gain: 0.28 },
+  { id: 'ff', label: 'ff', gain: 0.34 }
+];
+
+const articulationChoices = [
+  { id: '', label: 'None', mark: '' },
+  { id: 'staccato', label: 'Staccato', mark: '•' },
+  { id: 'accent', label: 'Accent', mark: '>' },
+  { id: 'tenuto', label: 'Tenuto', mark: '–' }
+];
+
+const durationChoices = [
+  { size: 48, label: 'Whole', short: '1' },
+  { size: 36, label: 'Dotted half', short: '2.' },
+  { size: 24, label: 'Half', short: '2' },
+  { size: 18, label: 'Dotted quarter', short: '4.' },
+  { size: 12, label: 'Quarter', short: '4' },
+  { size: 9, label: 'Dotted eighth', short: '8.' },
+  { size: 8, label: 'Quarter triplet', short: '4t' },
+  { size: 6, label: 'Eighth', short: '8' },
+  { size: 4, label: 'Eighth triplet', short: '8t' },
+  { size: 3, label: '16th', short: '16' },
+  { size: 2, label: '16th triplet', short: '16t' }
+];
+
+let uidCounter = 1;
+function makeId(prefix = 'id') {
+  uidCounter += 1;
+  return `${prefix}-${Date.now().toString(36)}-${uidCounter.toString(36)}`;
+}
+
+function createTrack(overrides = {}) {
+  return {
+    id: overrides.id ?? makeId('trk'),
+    name: overrides.name ?? 'Melody',
+    format: overrides.format ?? 'staff',
+    clef: overrides.clef ?? 'auto',
+    instrument: overrides.instrument ?? 'piano',
+    transpose: overrides.transpose ?? 0,
+    muted: Boolean(overrides.muted),
+    solo: Boolean(overrides.solo),
+    volume: typeof overrides.volume === 'number' ? Math.max(0, Math.min(1, overrides.volume)) : 0.85,
+    minMeasures: Number.isInteger(overrides.minMeasures) && overrides.minMeasures >= 0 ? overrides.minMeasures : 4,
+    events: Array.isArray(overrides.events) ? overrides.events.map(cloneEvent) : [],
+    detectedNotes: Array.isArray(overrides.detectedNotes) ? overrides.detectedNotes.map(n => ({ ...n })) : [],
+    origin: Number.isFinite(overrides.origin) ? overrides.origin : 0,
+    rhythm: overrides.rhythm ? { ...overrides.rhythm } : {}
+  };
+}
+
+function createProject(overrides = {}) {
+  const tracks = Array.isArray(overrides.tracks) && overrides.tracks.length
+    ? overrides.tracks.map(createTrack)
+    : [createTrack({ name: 'Melody' })];
+  const activeTrackId = tracks.some(t => t.id === overrides.activeTrackId) ? overrides.activeTrackId : tracks[0].id;
+  const validGrids = [3, 4, 6, 8, 12];
+  return {
+    id: overrides.id ?? makeId('prj'),
+    title: typeof overrides.title === 'string' ? overrides.title : 'Untitled Project',
+    composer: typeof overrides.composer === 'string' ? overrides.composer : '',
+    bpm: Number.isInteger(overrides.bpm) && overrides.bpm >= 30 && overrides.bpm <= 300 ? overrides.bpm : 100,
+    tempoAuto: overrides.tempoAuto !== undefined ? Boolean(overrides.tempoAuto) : true,
+    beats: [2, 3, 4].includes(overrides.beats) ? overrides.beats : 4,
+    meterAuto: overrides.meterAuto !== undefined ? Boolean(overrides.meterAuto) : true,
+    keyId: typeof overrides.keyId === 'string' ? overrides.keyId : '',
+    keyAuto: overrides.keyAuto !== undefined ? Boolean(overrides.keyAuto) : true,
+    grid: validGrids.includes(overrides.grid) ? overrides.grid : 6,
+    paperSize: overrides.paperSize === 'a4' ? 'a4' : 'letter',
+    updatedAt: overrides.updatedAt ?? Date.now(),
+    tracks,
+    activeTrackId
+  };
+}
+
+function cloneEvent(event) {
+  return {
+    id: event.id ?? makeId('ev'),
+    midi: Math.max(0, Math.min(127, Math.round(event.midi))),
+    start: Math.max(0, Math.round(event.start)),
+    length: Math.max(1, Math.round(event.length)),
+    string: event.string ?? null,
+    accidental: ['sharp', 'flat', 'natural'].includes(event.accidental) ? event.accidental : '',
+    dynamic: event.dynamic ?? '',
+    articulation: event.articulation ?? ''
+  };
+}
+
+function normalizeEvents(events) {
+  const sorted = events
+    .filter(ev => Number.isInteger(ev.midi) && Number.isInteger(ev.start) && ev.start >= 0 && Number.isInteger(ev.length) && ev.length >= 1)
+    .map(cloneEvent)
+    .sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
+  const clean = [];
+  for (const ev of sorted) {
+    const prev = clean.at(-1);
+    if (prev && prev.start + prev.length > ev.start) {
+      if (prev.start === ev.start) {
+        clean[clean.length - 1] = ev;
+        continue;
+      }
+      prev.length = Math.max(1, ev.start - prev.start);
+    }
+    clean.push(ev);
+  }
+  return clean;
+}
+
+function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[0]?.start ?? 0, divisions = studioDivisions } = {}) {
+  const quantum = 60 / bpm / (divisions / grid);
+  const tick = time => Math.max(0, Math.round((time - origin) / quantum) * grid);
+  const events = [];
+  let next = 0;
+  for (const note of notes) {
+    if (!Number.isInteger(note.midi) || !Number.isFinite(note.start) || !Number.isFinite(note.end) || note.end <= note.start) continue;
+    const start = Math.max(next, tick(note.start));
+    const end = Math.max(start + grid, tick(note.end));
+    events.push({
+      id: makeId('ev'),
+      midi: Math.max(0, Math.min(127, note.midi)),
+      start,
+      length: end - start,
+      string: note.string ?? null,
+      accidental: note.accidental ?? '',
+      dynamic: '',
+      articulation: ''
+    });
+    next = end;
+  }
+  return events;
+}
+
+function insertEvent(events, { midi, start, length = 12, string = null, accidental = '', dynamic = '', articulation = '' }) {
+  const created = cloneEvent({ id: makeId('ev'), midi, start, length, string, accidental, dynamic, articulation });
+  const end = created.start + created.length;
+  const adjusted = [];
+  for (const raw of events) {
+    const ev = cloneEvent(raw);
+    const evEnd = ev.start + ev.length;
+    if (evEnd <= created.start || ev.start >= end) {
+      adjusted.push(ev);
+    } else if (ev.start < created.start) {
+      ev.length = created.start - ev.start;
+      if (ev.length >= 1) adjusted.push(ev);
+    } else if (evEnd > end) {
+      ev.start = end;
+      ev.length = evEnd - end;
+      if (ev.length >= 1) adjusted.push(ev);
+    }
+  }
+  adjusted.push(created);
+  return { events: normalizeEvents(adjusted), created };
+}
+
+function insertTriplet(events, { midi, start, unitLength = 4, string = null, accidental = '', dynamic = '', articulation = '' }) {
+  let current = events;
+  let firstCreated = null;
+  for (let i = 0; i < 3; i++) {
+    const res = insertEvent(current, {
+      midi,
+      start: start + i * unitLength,
+      length: unitLength,
+      string,
+      accidental: i === 0 ? accidental : accidental,
+      dynamic: i === 0 ? dynamic : '',
+      articulation
+    });
+    current = res.events;
+    if (i === 0) firstCreated = res.created;
+  }
+  return { events: current, created: firstCreated };
+}
+
+function updateEvent(events, id, patch) {
+  const next = events.map(ev => {
+    if (ev.id !== id) return cloneEvent(ev);
+    return cloneEvent({ ...ev, ...patch, id: ev.id });
+  });
+  return normalizeEvents(next);
+}
+
+function deleteEvent(events, id) {
+  return events.filter(ev => ev.id !== id).map(cloneEvent);
+}
+
+function shiftEvent(events, id, deltaTicks) {
+  const target = events.find(ev => ev.id === id);
+  if (!target) return events.map(cloneEvent);
+  const newStart = Math.max(0, target.start + deltaTicks);
+  const without = events.filter(ev => ev.id !== id);
+  const { events: updated } = insertEvent(without, { ...target, start: newStart });
+  return updated.map(ev => (ev.start === newStart && ev.midi === target.midi && ev.length === target.length ? { ...ev, id: target.id } : ev));
+}
+
+function duplicateEvent(events, id) {
+  const target = events.find(ev => ev.id === id);
+  if (!target) return { events: events.map(cloneEvent), created: null };
+  return insertEvent(events, {
+    midi: target.midi,
+    start: target.start + target.length,
+    length: target.length,
+    string: target.string,
+    accidental: target.accidental,
+    dynamic: target.dynamic,
+    articulation: target.articulation
+  });
+}
+
+function scaleEventsRhythm(events, factor) {
+  if (!Number.isFinite(factor) || factor <= 0) return events.map(cloneEvent);
+  const scaled = [];
+  let next = 0;
+  const ordered = events.map(cloneEvent).sort((a, b) => a.start - b.start);
+  for (const ev of ordered) {
+    const start = Math.max(next, Math.round(ev.start * factor));
+    const length = Math.max(2, Math.round(ev.length * factor));
+    scaled.push({ ...ev, start, length });
+    next = start + length;
+  }
+  return scaled;
+}
+
+function quantizeEvents(events, grid) {
+  if (![2, 3, 4, 6, 8, 12].includes(grid)) return events.map(cloneEvent);
+  const quantized = [];
+  let next = 0;
+  const ordered = events.map(cloneEvent).sort((a, b) => a.start - b.start);
+  for (const ev of ordered) {
+    const start = Math.max(next, Math.round(ev.start / grid) * grid);
+    const length = Math.max(grid, Math.round(ev.length / grid) * grid);
+    quantized.push({ ...ev, start, length });
+    next = start + length;
+  }
+  return quantized;
+}
+
+function transposeEvents(events, semitones) {
+  if (!Number.isInteger(semitones) || !semitones) return events.map(cloneEvent);
+  return events.map(ev => cloneEvent({ ...ev, midi: Math.max(0, Math.min(127, ev.midi + semitones)) }));
+}
+
+function serializeWorkspace(state) {
+  return JSON.stringify({
+    version: 3,
+    divisions: studioDivisions,
+    activeProjectId: state.activeProjectId,
+    projects: state.projects.map(project => ({
+      ...project,
+      tracks: project.tracks.map(track => ({
+        id: track.id,
+        name: track.name,
+        format: track.format,
+        clef: track.clef,
+        instrument: track.instrument,
+        transpose: track.transpose,
+        muted: track.muted,
+        solo: track.solo,
+        volume: track.volume,
+        minMeasures: track.minMeasures,
+        events: track.events,
+        detectedNotes: track.detectedNotes,
+        origin: track.origin,
+        rhythm: track.rhythm
+      }))
+    }))
+  }, null, 2);
+}
+
+function deserializeWorkspace(raw) {
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (!parsed || !Array.isArray(parsed.projects) || !parsed.projects.length) {
+    throw new Error('Invalid project file.');
+  }
+  const needsScale = (parsed.version ?? 2) < 3;
+  const projects = parsed.projects.map(p => {
+    if (!needsScale) return createProject(p);
+    const scaledGrid = [1, 2, 4].includes(p.grid) ? p.grid * 3 : 6;
+    const scaledTracks = (p.tracks ?? []).map(t => ({
+      ...t,
+      events: (t.events ?? []).map(ev => ({ ...ev, start: Math.round(ev.start * 3), length: Math.round(ev.length * 3) }))
+    }));
+    return createProject({ ...p, grid: scaledGrid, tracks: scaledTracks });
+  });
+  const activeProjectId = projects.some(p => p.id === parsed.activeProjectId) ? parsed.activeProjectId : projects[0].id;
+  return { projects, activeProjectId };
+}
 
 const engraverSource = 'https://www.verovio.org/javascript/6.4.1/verovio-toolkit-wasm.js';
 const engraverIntegrity = 'sha384-hzhma/xoJaEwUDLEd6OT7wWvVK1Tuj9yic8bwZJZIfY8U0G/RSkmFCGBZYm9AOWI';
@@ -737,19 +1398,116 @@ function sheetPage(toolkit, page, total, details, size) {
 
 
 const el = id => document.getElementById(id);
-const svgNS = 'http://www.w3.org/2000/svg';
-let notes = [], result = null, active = null, version = 0;
-let playback = null;
-let rhythm = {}, scorePage = 0, editPage = 0;
-let scoreView = 'paper', paperPage = 1, paperRequest = 0, engraved = null;
+const storageKey = 'cecilia_melody_sketch_v2';
 const appTitle = document.title;
-const measuresPerPage = 24;
 const notesPerPage = 40;
-const corrections = new Map();
+
+let workspace = loadWorkspace();
+const recordings = new Map(); // trackId -> { samples: Float32Array, sampleRate: number, origin: number }
+const undoStack = [];
+const redoStack = [];
+let activeScores = new Map(); // trackId -> Score
+let active = null; // mic recording handle
+let version = 0;
+let playback = null;
+let editPage = 0;
+let paperPage = 1, paperRequest = 0, engraved = null;
+let toolMode = 'select'; // 'select' | 'add' | 'erase'
+let activeDuration = 12; // quarter note default (divisions = 12)
+let activeAccidental = ''; // '' | 'sharp' | 'flat' | 'natural'
+let selectedEventId = null;
+
+// Populate static dropdowns, accidental palette & duration palette
 for (const key of keyChoices) el('key').add(new Option(key.name, key.id));
-for (let steps = -12; steps <= 12; steps++) {
-  if (!steps) continue;
-  el('transpose').append(new Option(`${steps > 0 ? '+' : '−'}${Math.abs(steps)} semitone${Math.abs(steps) === 1 ? '' : 's'}`, String(steps)));
+
+for (const acc of accidentalChoices) {
+  const btn = document.createElement('button');
+  btn.className = 'sm toggle-btn';
+  btn.dataset.acc = acc.id;
+  btn.title = acc.id ? `Place or set ${acc.id}` : 'Automatic from key signature';
+  btn.textContent = acc.label;
+  btn.setAttribute('aria-pressed', String(acc.id === activeAccidental));
+  btn.addEventListener('click', () => {
+    activeAccidental = acc.id;
+    syncAccidentalButtons();
+  });
+  el('accidental-palette').append(btn);
+}
+
+for (const dur of durationChoices) {
+  el('insp-duration').add(new Option(`${dur.label} (${dur.short})`, String(dur.size)));
+  const btn = document.createElement('button');
+  btn.className = 'sm toggle-btn';
+  btn.dataset.dur = String(dur.size);
+  btn.title = dur.label;
+  btn.textContent = dur.short;
+  btn.setAttribute('aria-pressed', String(dur.size === activeDuration));
+  btn.addEventListener('click', () => {
+    activeDuration = dur.size;
+    syncDurationButtons();
+    if (selectedEventId) {
+      pushUndo();
+      const track = currentTrack();
+      track.events = updateEvent(track.events, selectedEventId, { length: dur.size });
+      saveAndRender();
+    }
+  });
+  el('duration-palette').append(btn);
+}
+for (const dyn of dynamicChoices) el('insp-dynamic').add(new Option(dyn.label, dyn.id));
+for (const art of articulationChoices) el('insp-articulation').add(new Option(art.label, art.id));
+
+function loadWorkspace() {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) return deserializeWorkspace(raw);
+  } catch {}
+  const initial = createProject({ title: 'Untitled Project' });
+  return { projects: [initial], activeProjectId: initial.id };
+}
+
+function persistWorkspace() {
+  try {
+    currentProject().updatedAt = Date.now();
+    localStorage.setItem(storageKey, serializeWorkspace(workspace));
+    el('save-state').textContent = 'Saved locally';
+  } catch {
+    el('save-state').textContent = 'Could not save to browser storage';
+  }
+}
+
+function currentProject() {
+  return workspace.projects.find(p => p.id === workspace.activeProjectId) ?? workspace.projects[0];
+}
+
+function currentTrack() {
+  const project = currentProject();
+  return project.tracks.find(t => t.id === project.activeTrackId) ?? project.tracks[0];
+}
+
+function pushUndo() {
+  undoStack.push(JSON.stringify(currentProject()));
+  if (undoStack.length > 60) undoStack.shift();
+  redoStack.length = 0;
+  syncUndoButtons();
+}
+
+function syncUndoButtons() {
+  el('btn-undo').disabled = undoStack.length === 0;
+  el('btn-redo').disabled = redoStack.length === 0;
+}
+
+function applyUndo(isRedo = false) {
+  const source = isRedo ? redoStack : undoStack;
+  const target = isRedo ? undoStack : redoStack;
+  if (!source.length) return;
+  target.push(JSON.stringify(currentProject()));
+  const restored = createProject(JSON.parse(source.pop()));
+  const idx = workspace.projects.findIndex(p => p.id === workspace.activeProjectId);
+  if (idx >= 0) workspace.projects[idx] = restored;
+  workspace.activeProjectId = restored.id;
+  syncUndoButtons();
+  saveAndRender();
 }
 
 function status(message, error = false) {
@@ -757,202 +1515,305 @@ function status(message, error = false) {
   el('status').classList.toggle('error', error);
 }
 
-function settings(edited) {
-  const automatic = el('tempo-auto').checked;
-  el('bpm').disabled = automatic;
-  el('clef').disabled = el('format').value !== 'staff';
-  const tempo = automatic ? rhythm.bpm ?? 100 : el('bpm').valueAsNumber;
-  if (automatic) el('bpm').value = tempo;
-  const meter = el('meter').value;
-  const key = el('key').value;
-  const transpose = Number(el('transpose').value);
-  let foundKey = null;
-  if (key === 'auto') foundKey = estimateKey(edited.map(note => ({ ...note, midi: note.midi + transpose })));
-  el('estimates').textContent = [
-    automatic ? (rhythm.bpm ? `Estimated tempo: ${rhythm.bpm} BPM` : 'Tempo unclear · using 100 BPM') : '',
-    meter === 'auto' ? (rhythm.beats ? `Estimated meter: ${rhythm.beats}/4` : 'Meter unclear · using 4/4') : '',
-    key === 'auto' ? (foundKey ? `Estimated key: ${foundKey.name}` : 'Key unclear · no key signature') : ''
-  ].filter(Boolean).join(' · ');
-  return { bpm: tempo, grid: Number(el('grid').value), transpose, clef: el('clef').value,
-    beats: meter === 'auto' ? rhythm.beats ?? 4 : Number(meter), keyId: key === 'auto' ? foundKey?.id ?? '' : key, format: el('format').value };
-}
-
 function setBusy(value) {
-  for (const id of ['file', 'demo']) el(id).disabled = value;
+  for (const id of ['file', 'demo', 'retranscribe', 'clear-track']) el(id).disabled = value;
   el('record').disabled = value && !active?.recorder;
 }
 
-function svg(parent, name, attributes, content) {
-  const element = document.createElementNS(svgNS, name);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  if (content) element.textContent = content;
-  parent.append(element);
-  return element;
-}
-
-function scoreDetails() {
-  return { title: el('work-title').value.trim() || 'Untitled melody', composer: el('composer').value.trim() };
-}
-
-function showScoreView(view) {
-  scoreView = view;
-  for (const name of ['paper', 'editor']) {
-    el(`${name}-panel`).hidden = name !== view;
-    el(`show-${name}`).setAttribute('aria-pressed', String(name === view));
+function setToolMode(mode) {
+  toolMode = mode;
+  for (const name of ['select', 'add', 'erase']) {
+    el(`tool-${name}`).setAttribute('aria-pressed', String(name === mode));
   }
-  if (view === 'paper') refreshPaper();
-  else if (result) staff(result);
+  const preview = el('paper-preview');
+  preview.classList.toggle('mode-select', mode === 'select');
+  preview.classList.toggle('mode-add', mode === 'add');
+  preview.classList.toggle('mode-erase', mode === 'erase');
+  updateScoreHint();
 }
 
-function showPaperPage() {
-  const { toolkit, total, details, size } = engraved;
-  paperPage = Math.max(1, Math.min(paperPage, total));
-  el('paper-preview').replaceChildren(sheetPage(toolkit, paperPage, total, details, size));
-  el('paper-range').textContent = `Page ${paperPage} of ${total}`;
-  el('paper-previous').disabled = paperPage === 1;
-  el('paper-next').disabled = paperPage === total;
-  el('print-score').disabled = false;
-}
-
-async function refreshPaper() {
-  const request = ++paperRequest;
-  const score = result;
-  const size = el('paper-size').value;
-  const details = scoreDetails();
-  const status = el('paper-status');
-  el('retry-paper').hidden = true;
-  if (engraved?.score === score && engraved.size === size && engraved.details.title === details.title && engraved.details.composer === details.composer) {
-    showPaperPage();
-    return;
-  }
-  engraved = null;
-  for (const control of ['print-score', 'paper-previous', 'paper-next']) el(control).disabled = true;
-  el('paper-preview').replaceChildren();
-  el('paper-range').textContent = '';
-  if (!score?.events.length || el('download').disabled) {
-    status.textContent = el('score-hint').textContent || 'Make a score to see the print layout.';
-    return;
-  }
-  status.textContent = 'Preparing print layout…';
-  try {
-    const toolkit = await loadEngraver();
-    if (request !== paperRequest || result !== score || scoreView !== 'paper') return;
-    toolkit.setOptions(engravingOptions(size));
-    if (!toolkit.loadData(musicXML(score, details))) throw new Error('This score could not be engraved.');
-    const total = toolkit.getPageCount();
-    if (!total) throw new Error('The score contains no printable pages.');
-    engraved = { score, toolkit, size, details, total };
-    status.textContent = '';
-    showPaperPage();
-  } catch (error) {
-    if (request !== paperRequest) return;
-    engraved = null;
-    status.textContent = `${error.message} MusicXML export is available.`;
-    el('retry-paper').hidden = false;
+function syncAccidentalButtons() {
+  for (const btn of el('accidental-palette').querySelectorAll('button[data-acc]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.acc === activeAccidental));
   }
 }
 
-function preparePrint() {
-  if (!engraved || engraved.score !== result) return false;
-  if (document.body.classList.contains('print-ready')) return true;
-  const { toolkit, total, details, size } = engraved;
-  const pages = Array.from({ length: total }, (_, index) => sheetPage(toolkit, index + 1, total, details, size));
-  el('paper-rule').textContent = `@page { size: ${paperSizes[size][2]} portrait; margin: 0; }`;
-  el('print-sheets').replaceChildren(...pages);
-  document.body.classList.add('print-ready');
-  document.title = details.title;
-  return true;
+function syncDurationButtons() {
+  for (const btn of el('duration-palette').querySelectorAll('button[data-dur]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.dur) === activeDuration));
+  }
 }
 
-function staff(score) {
-  const root = el('score');
-  root.replaceChildren();
-  const size = score.measures.length;
-  scorePage = setPager('score', scorePage, measuresPerPage, size, 'Measures');
-  const firstMeasure = scorePage * measuresPerPage;
-  const maxWidth = Math.max(300, root.clientWidth);
-  const rows = [];
-  let row = [], rowWidth = 105;
-  for (const measure of score.measures.slice(firstMeasure, firstMeasure + measuresPerPage)) {
-    const width = measure.length * 38 + 30;
-    if (row.length && (rowWidth + width > maxWidth || row.length === 4)) { rows.push(row); row = []; rowWidth = 105; }
-    row.push(measure);
-    rowWidth += width;
+function formatPitchLabel(midi, key, accidental) {
+  const p = writtenPitch(midi, key, accidental);
+  const sym = p.alter > 0 ? '♯' : p.alter < 0 ? '♭' : '';
+  return `${p.step}${sym}${p.octave}`;
+}
+
+function resolveProjectSettings(project) {
+  const activeTrack = currentTrack();
+  const rhythm = activeTrack.rhythm ?? {};
+  const bpm = project.tempoAuto ? (rhythm.bpm ?? project.bpm ?? 100) : project.bpm;
+  const beats = project.meterAuto ? (rhythm.beats ?? project.beats ?? 4) : project.beats;
+  let foundKey = null;
+  if (project.keyAuto) {
+    const allTimed = project.tracks.flatMap(t => t.events.map(ev => ({
+      midi: Math.max(0, Math.min(127, ev.midi + t.transpose)),
+      start: ev.start * 0.05,
+      end: (ev.start + ev.length) * 0.05
+    })));
+    foundKey = estimateKey(allTimed);
   }
-  if (row.length) rows.push(row);
-  let measureNumber = firstMeasure;
-  const natural = 'CDEFGAB';
-  const bottom = score.clef === 'F' ? 2 * 7 + 4 : 4 * 7 + 2;
-  for (const group of rows) {
-    const width = 105 + group.reduce((n, measure) => n + measure.length * 38 + 30, 0);
-    const steps = score.tuning ? [] : group.flat().filter(note => note.midi !== null).map(note => {
-      const pitch = writtenPitch(note.midi, score.key);
-      return pitch.octave * 7 + natural.indexOf(pitch.step) - bottom;
-    });
-    const baseline = 82 + Math.max(0, ...steps.map(step => step * 6 - 40));
-    const height = baseline + 36 + Math.max(0, ...steps.map(step => step * -6));
-    const art = svg(root, 'svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'group',
-      'aria-label': `${score.tuning ? 'Tablature' : score.clef === 'F' ? 'Bass clef' : 'Treble clef'}, starting at measure ${measureNumber + 1}` });
-    const y = step => baseline - step * 6;
-    const lineCount = score.tuning?.length ?? 5;
-    const top = (lineCount - 1) * 2;
-    for (let line = 0; line < lineCount; line++) svg(art, 'line', { x1: 8, x2: width - 8, y1: y(line * 2), y2: y(line * 2), class: 'staff' });
-    svg(art, 'text', { x: 12, y: y(3), class: 'clef' }, score.tuning ? 'TAB' : score.clef === 'F' ? 'Bass' : 'Treble');
-    if (score.key) svg(art, 'text', { x: 12, y: y(top) - 17, class: 'clef' }, score.key.name);
-    svg(art, 'text', { x: 69, y: y(5) + 2, class: 'clef' }, String(score.beats));
-    svg(art, 'text', { x: 69, y: y(1) + 2, class: 'clef' }, '4');
-    let x = 105;
-    let tied = null;
-    for (const measure of group) {
-      measureNumber++;
-      svg(art, 'text', { x: x - 13, y: y(top) - 15, class: 'measure' }, String(measureNumber));
-      const accidentals = new Map();
-      for (const note of measure) {
-        if (note.midi === null) {
-          if (note.size >= 8) svg(art, 'rect', { x: x - 6, y: note.type === 'whole' ? y(6) : y(4) - 4, width: 12, height: 4 });
-          else svg(art, 'text', { x: x - 7, y: y(3), class: 'rest' }, note.size >= 4 ? '𝄽' : note.size === 1 ? '𝄿' : '𝄾');
-          if (note.dots) svg(art, 'circle', { cx: x + 10, cy: y(4), r: 1.7 });
-          tied = null;
-        } else if (score.tuning) {
-          const py = note.tab ? y((lineCount - note.tab.string) * 2) : y(-3);
-          const mark = editableNote(art, x, py, note, score);
-          svg(mark, 'text', { x, y: py + 4, class: 'fret', 'text-anchor': 'middle' }, String(note.tab?.fret ?? '×'));
-          if (note.tieStop) svg(art, 'path', { d: `M ${tied ? tied.x + 7 : x - 19} ${(tied?.y ?? py) + 4} Q ${tied ? (tied.x + x) / 2 : x - 13} ${py + 17} ${x - 7} ${py + 4}`, class: 'flag' });
-          tied = note.tieStart ? { x, y: py } : null;
-        } else {
-          const { step, alter, octave } = writtenPitch(note.midi, score.key);
-          const position = octave * 7 + natural.indexOf(step) - bottom;
-          const pitchKey = `${step}${octave}`;
-          // The preview labels the key rather than drawing a signature on the staff.
-          if (alter !== (accidentals.get(pitchKey) ?? 0)) {
-            svg(art, 'text', { x: x - 16, y: y(position) + 4, class: 'accidental' }, alter < 0 ? '♭' : alter ? '♯' : '♮');
-            accidentals.set(pitchKey, alter);
-          }
-          for (let ledger = -2; ledger >= position; ledger -= 2) svg(art, 'line', { x1: x - 10, x2: x + 10, y1: y(ledger), y2: y(ledger), class: 'staff' });
-          for (let ledger = 10; ledger <= position; ledger += 2) svg(art, 'line', { x1: x - 10, x2: x + 10, y1: y(ledger), y2: y(ledger), class: 'staff' });
-          const py = y(position);
-          const mark = editableNote(art, x, py, note, score);
-          svg(mark, 'ellipse', { cx: x, cy: py, rx: 6, ry: 4, transform: `rotate(-18 ${x} ${py})`, class: note.size >= 8 ? 'open-note' : 'filled-note' });
-          if (note.size < 16) {
-            const down = position >= 4;
-            const stemX = x + (down ? -5 : 5), end = py + (down ? 29 : -29);
-            svg(art, 'line', { x1: stemX, x2: stemX, y1: py, y2: end, class: 'stem' });
-            const flags = note.type === '16th' ? 2 : note.type === 'eighth' ? 1 : 0;
-            for (let flag = 0; flag < flags; flag++) {
-              const fy = end + flag * (down ? -6 : 6);
-              svg(art, 'path', { d: `M ${stemX} ${fy} q 11 ${down ? -5 : 5}, 8 ${down ? -15 : 15}`, class: 'flag' });
-            }
-          }
-          if (note.dots) svg(art, 'circle', { cx: x + 10, cy: py - 4, r: 1.7 });
-          if (note.tieStop) svg(art, 'path', { d: `M ${tied ? tied.x + 5 : x - 19} ${py + 6} Q ${tied ? (tied.x + x) / 2 : x - 12} ${py + 21} ${x - 5} ${py + 6}`, class: 'flag' });
-          tied = note.tieStart ? { x, y: py } : null;
-        }
-        x += 38;
+  const keyId = project.keyAuto ? (foundKey?.id ?? '') : project.keyId;
+  return { bpm, beats, keyId, foundKey, rhythm };
+}
+
+function buildAllScores(project) {
+  const resolved = resolveProjectSettings(project);
+  const scores = new Map();
+  for (const track of project.tracks) {
+    scores.set(track.id, scoreFromEvents(track.events, {
+      bpm: resolved.bpm,
+      beats: resolved.beats,
+      clef: track.clef,
+      keyId: resolved.keyId,
+      format: track.format,
+      transpose: track.transpose,
+      minMeasures: Math.max(1, track.minMeasures),
+      divisions: studioDivisions
+    }));
+  }
+  return { resolved, scores };
+}
+
+function syncProjectHeaderUI(project, resolved) {
+  const select = el('project-select');
+  select.replaceChildren(...workspace.projects.map(p => new Option(`${p.title || 'Untitled Project'} (${p.tracks.length} ${p.tracks.length === 1 ? 'track' : 'tracks'})`, p.id)));
+  select.value = project.id;
+  el('delete-project').disabled = workspace.projects.length <= 1;
+
+  if (document.activeElement !== el('work-title')) el('work-title').value = project.title;
+  if (document.activeElement !== el('composer')) el('composer').value = project.composer;
+  el('tempo-auto').checked = project.tempoAuto;
+  el('bpm').disabled = project.tempoAuto;
+  if (document.activeElement !== el('bpm') || project.tempoAuto) el('bpm').value = resolved.bpm;
+  el('meter').value = project.meterAuto ? 'auto' : String(project.beats);
+  el('key').value = project.keyAuto ? 'auto' : project.keyId;
+  el('grid').value = String(project.grid);
+  el('paper-size').value = project.paperSize;
+
+  el('estimates').textContent = [
+    project.tempoAuto ? (resolved.rhythm.bpm ? `Estimated tempo: ${resolved.rhythm.bpm} BPM` : `Auto tempo · using ${resolved.bpm} BPM (uncheck to set manually)`) : `Manual tempo: ${resolved.bpm} BPM`,
+    project.meterAuto ? (resolved.rhythm.beats ? `Estimated meter: ${resolved.rhythm.beats}/4` : `Auto meter · using ${resolved.beats}/4`) : `${resolved.beats}/4`,
+    project.keyAuto ? (resolved.foundKey ? `Estimated key: ${resolved.foundKey.name}` : 'Key unclear · no key signature') : ''
+  ].filter(Boolean).join(' · ');
+}
+
+function renderTrackList(project) {
+  const container = el('track-list');
+  container.replaceChildren(...project.tracks.map((track, idx) => {
+    const row = document.createElement('div');
+    row.className = `track-row${track.id === project.activeTrackId ? ' active' : ''}`;
+    row.addEventListener('click', event => {
+      if (event.target.closest('input, select, button')) return;
+      if (project.activeTrackId !== track.id) {
+        project.activeTrackId = track.id;
+        selectedEventId = null;
+        editPage = 0;
+        saveAndRender();
       }
-      svg(art, 'line', { x1: x + 3, x2: x + 3, y1: y(0), y2: y(top), class: 'stem' });
-      x += 30;
+    });
+
+    const nameBox = document.createElement('div');
+    nameBox.className = 'track-meta';
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.value = track.name;
+    nameInput.maxLength = 40;
+    nameInput.setAttribute('aria-label', `Track ${idx + 1} name`);
+    nameInput.addEventListener('change', () => {
+      pushUndo();
+      track.name = nameInput.value.trim() || `Track ${idx + 1}`;
+      saveAndRender();
+    });
+    const noteBadge = document.createElement('span');
+    noteBadge.className = 'badge';
+    noteBadge.textContent = `${track.events.length} ${track.events.length === 1 ? 'note' : 'notes'}`;
+    nameBox.append(nameInput, noteBadge);
+    if (recordings.has(track.id)) {
+      const recBadge = document.createElement('span');
+      recBadge.className = 'badge rec';
+      recBadge.textContent = 'Rec';
+      recBadge.title = 'Original audio recording available for comparison';
+      nameBox.append(recBadge);
     }
-    if (tied) svg(art, 'path', { d: `M ${tied.x + 7} ${tied.y + 5} q 9 10 18 0`, class: 'flag' });
+
+    const formatSelect = document.createElement('select');
+    formatSelect.setAttribute('aria-label', `${track.name} notation`);
+    for (const [val, label] of [['staff', 'Standard staff'], ['guitar', 'Guitar TAB'], ['bass', 'Bass TAB']]) {
+      formatSelect.add(new Option(label, val));
+    }
+    formatSelect.value = track.format;
+    formatSelect.addEventListener('change', () => {
+      pushUndo();
+      track.format = formatSelect.value;
+      if (track.format === 'guitar' && track.instrument === 'piano') track.instrument = 'guitar';
+      if (track.format === 'bass' && track.instrument === 'piano') track.instrument = 'bass';
+      saveAndRender();
+    });
+
+    const clefSelect = document.createElement('select');
+    clefSelect.setAttribute('aria-label', `${track.name} clef`);
+    for (const [val, label] of [['auto', 'Clef: Auto'], ['G', 'Treble'], ['F', 'Bass']]) {
+      clefSelect.add(new Option(label, val));
+    }
+    clefSelect.value = track.clef;
+    clefSelect.disabled = track.format !== 'staff';
+    clefSelect.addEventListener('change', () => {
+      pushUndo();
+      track.clef = clefSelect.value;
+      saveAndRender();
+    });
+
+    const instSelect = document.createElement('select');
+    instSelect.setAttribute('aria-label', `${track.name} instrument`);
+    for (const inst of instrumentChoices) instSelect.add(new Option(inst.name, inst.id));
+    instSelect.value = track.instrument;
+    instSelect.addEventListener('change', () => {
+      pushUndo();
+      track.instrument = instSelect.value;
+      saveAndRender();
+    });
+
+    const transSelect = document.createElement('select');
+    transSelect.setAttribute('aria-label', `${track.name} transpose`);
+    transSelect.add(new Option('Transpose: 0', '0'));
+    for (let s = -12; s <= 12; s++) {
+      if (!s) continue;
+      transSelect.add(new Option(`${s > 0 ? '+' : '−'}${Math.abs(s)} st`, String(s)));
+    }
+    transSelect.value = String(track.transpose);
+    transSelect.addEventListener('change', () => {
+      pushUndo();
+      track.transpose = Number(transSelect.value);
+      saveAndRender();
+    });
+
+    const controls = document.createElement('div');
+    controls.className = 'track-controls';
+    const muteBtn = document.createElement('button');
+    muteBtn.className = 'sm toggle-btn';
+    muteBtn.textContent = 'M';
+    muteBtn.title = 'Mute track';
+    muteBtn.setAttribute('aria-pressed', String(track.muted));
+    muteBtn.addEventListener('click', () => { track.muted = !track.muted; saveAndRender(); });
+
+    const soloBtn = document.createElement('button');
+    soloBtn.className = 'sm toggle-btn';
+    soloBtn.textContent = 'S';
+    soloBtn.title = 'Solo track';
+    soloBtn.setAttribute('aria-pressed', String(track.solo));
+    soloBtn.addEventListener('click', () => { track.solo = !track.solo; saveAndRender(); });
+
+    const vol = document.createElement('input');
+    vol.type = 'range';
+    vol.min = '0';
+    vol.max = '1';
+    vol.step = '0.05';
+    vol.value = String(track.volume);
+    vol.title = `Volume: ${Math.round(track.volume * 100)}%`;
+    vol.setAttribute('aria-label', `${track.name} volume`);
+    vol.addEventListener('input', () => {
+      track.volume = Number(vol.value);
+      vol.title = `Volume: ${Math.round(track.volume * 100)}%`;
+      persistWorkspace();
+    });
+
+    const dupBtn = document.createElement('button');
+    dupBtn.className = 'sm';
+    dupBtn.textContent = 'Dup';
+    dupBtn.title = 'Duplicate track';
+    dupBtn.addEventListener('click', () => {
+      pushUndo();
+      const copy = createTrack({ ...track, id: undefined, name: `${track.name} Copy` });
+      project.tracks.push(copy);
+      project.activeTrackId = copy.id;
+      saveAndRender();
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'sm danger-btn';
+    delBtn.textContent = '×';
+    delBtn.title = 'Remove track';
+    delBtn.disabled = project.tracks.length <= 1;
+    delBtn.addEventListener('click', () => {
+      if (project.tracks.length <= 1) return;
+      pushUndo();
+      recordings.delete(track.id);
+      project.tracks = project.tracks.filter(t => t.id !== track.id);
+      if (project.activeTrackId === track.id) project.activeTrackId = project.tracks[0].id;
+      selectedEventId = null;
+      saveAndRender();
+    });
+
+    controls.append(muteBtn, soloBtn, vol, dupBtn, delBtn);
+    row.append(nameBox, formatSelect, clefSelect, instSelect, transSelect, controls);
+    return row;
+  }));
+
+  const activeTrack = currentTrack();
+  el('capture-heading').textContent = `Audio input for "${activeTrack.name}"`;
+  el('retranscribe').hidden = !activeTrack.detectedNotes.length;
+}
+
+function updateNoteInspector(score, track) {
+  const inspector = el('note-inspector');
+  const raw = track.events.find(ev => ev.id === selectedEventId);
+  const scored = score.events.find(ev => ev.id === selectedEventId);
+  if (!raw || !scored) {
+    selectedEventId = null;
+    inspector.hidden = true;
+    return;
+  }
+  inspector.hidden = false;
+  const measureSize = score.beats * studioDivisions;
+  const measureNum = Math.floor(raw.start / measureSize) + 1;
+  const beatNum = ((raw.start % measureSize) / studioDivisions + 1).toFixed(2).replace(/\.00$/, '');
+  const durLabel = durationChoices.find(d => d.size === raw.length)?.label ?? `${raw.length}/${studioDivisions}`;
+  el('insp-label').textContent = `${track.name} · M${measureNum} B${beatNum} · ${formatPitchLabel(scored.midi, score.key, raw.accidental)} · ${durLabel}`;
+  el('insp-duration').value = durationChoices.some(d => d.size === raw.length) ? String(raw.length) : '12';
+  el('insp-dynamic').value = raw.dynamic ?? '';
+  el('insp-articulation').value = raw.articulation ?? '';
+
+  const tabWrap = el('insp-tab-wrap');
+  if (score.tuning) {
+    tabWrap.hidden = false;
+    const strSelect = el('insp-string');
+    strSelect.replaceChildren(new Option('Auto', ''));
+    for (let s = 1; s <= score.tuning.length; s++) strSelect.add(new Option(`String ${s}`, String(s)));
+    strSelect.value = raw.string ? String(raw.string) : '';
+  } else {
+    tabWrap.hidden = true;
+  }
+}
+
+function updateScoreHint() {
+  const track = currentTrack();
+  const score = activeScores.get(track.id);
+  if (!score) return;
+  const outside = score.tuning ? score.events.filter(ev => !ev.tab).length : 0;
+  if (outside) {
+    el('score-hint').textContent = `${outside} ${outside === 1 ? 'note is' : 'notes are'} outside the TAB range. Adjust pitch in the Note list below or switch this track to Standard staff.`;
+    return;
+  }
+  if (toolMode === 'add') {
+    const accLabel = activeAccidental ? ` (${activeAccidental})` : '';
+    const durLabel = durationChoices.find(d => d.size === activeDuration)?.label ?? '';
+    el('score-hint').textContent = `Add note mode (${durLabel}${accLabel}): click directly on any staff line, space, or measure on the engraved page to place a note.`;
+  } else if (toolMode === 'erase') {
+    el('score-hint').textContent = 'Erase mode: click any note on the engraved score to delete it.';
+  } else {
+    el('score-hint').textContent = 'Select / Drag mode: click any engraved note to edit pitch, ♯/♭/♮, triplets, dynamics, or articulation; drag vertically to move pitch; arrow keys shift pitch/beat.';
   }
 }
 
@@ -966,151 +1827,770 @@ function setPager(name, page, limit, total, label) {
   return current;
 }
 
-function editableNote(art, x, y, note, score) {
-  const index = note.sourceIndex;
-  const group = svg(art, 'g', { class: 'editable-note', tabindex: note.tieStop ? '-1' : '0', role: 'slider',
-    'aria-label': `Note ${index + 1} pitch`, 'aria-valuemin': 0, 'aria-valuemax': 127,
-    'aria-valuenow': note.midi, 'aria-valuetext': labelNote(note.midi), 'data-note': index });
-  svg(group, 'circle', { cx: x, cy: y, r: 12, class: 'note-hit' });
-  function change(midi, string, focus = false) {
-    corrections.set(index, { midi: Math.max(0, Math.min(127, midi - Number(el('transpose').value))), string });
-    render();
-    editDetectedNotes();
-    if (focus) el('score').querySelector(`[data-note="${index}"][tabindex="0"]`)?.focus();
-  }
-  group.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-    event.preventDefault();
-    change(note.midi + (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 12 : 1), note.tab?.string, true);
-  });
-  let touch = null;
-  function movement(event) {
-    return { dx: event.clientX - touch.x, dy: event.clientY - touch.y };
-  }
-  group.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || touch) return;
-    touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    group.setPointerCapture(event.pointerId);
-  });
-  group.addEventListener('pointermove', event => {
-    if (touch?.id !== event.pointerId) return;
-    const { dx, dy } = movement(event);
-    group.setAttribute('transform', `translate(${score.tuning ? dx : 0} ${dy})`);
-  });
-  group.addEventListener('pointercancel', event => {
-    if (touch?.id !== event.pointerId) return;
-    touch = null;
-    group.removeAttribute('transform');
-  });
-  group.addEventListener('pointerup', event => {
-    if (touch?.id !== event.pointerId) return;
-    const { dx, dy } = movement(event);
-    touch = null;
-    group.removeAttribute('transform');
-    if (score.tuning) {
-      if (!note.tab) return;
-      const string = Math.max(1, Math.min(score.tuning.length, note.tab.string + Math.round(dy / 12)));
-      const fret = Math.max(0, Math.min(maxFret, note.tab.fret + Math.round(dx / 14)));
-      if (string !== note.tab.string || fret !== note.tab.fret) change(score.tuning[string - 1] + fret, string);
-    } else {
-      const steps = -Math.round(dy / 6);
-      if (!steps) return;
-      const pitch = writtenPitch(note.midi, score.key);
-      change(diatonicMidi(pitch.octave * 7 + 'CDEFGAB'.indexOf(pitch.step) + steps, score.key));
-    }
-  });
-  return group;
-}
-
-function editDetectedNotes() {
-  editPage = setPager('edit', editPage, notesPerPage, notes.length, 'Notes');
+function renderEventTable(score, track) {
+  const events = track.events;
+  editPage = setPager('edit', editPage, notesPerPage, events.length, 'Notes');
   const start = editPage * notesPerPage;
-  el('events').replaceChildren(...notes.slice(start, start + notesPerPage).map((note, offset) => {
-    const index = start + offset;
-    const correction = corrections.get(index);
+  const measureSize = score.beats * studioDivisions;
+
+  el('events').replaceChildren(...events.slice(start, start + notesPerPage).map(ev => {
     const row = document.createElement('tr');
-    row.insertCell().textContent = `${(note.start - notes[0].start).toFixed(2)} s`;
-    row.insertCell().textContent = labelNote(note.midi);
-    const input = document.createElement('select');
-    input.setAttribute('aria-label', `Correct detected note ${index + 1} (${labelNote(note.midi)})`);
-    input.add(new Option('Use detected pitch', 'original'));
-    input.add(new Option('Skip this note', 'skip'));
-    const lowest = Math.max(0, Math.min(note.midi - 12, correction?.midi ?? note.midi));
-    const highest = Math.min(127, Math.max(note.midi + 12, correction?.midi ?? note.midi));
-    for (let midi = lowest; midi <= highest; midi++) {
-      if (midi !== note.midi) input.add(new Option(labelNote(midi), String(midi)));
-    }
-    input.value = correction === null ? 'skip' : correction?.midi !== undefined && correction.midi !== note.midi ? String(correction.midi) : 'original';
-    input.addEventListener('change', () => {
-      if (input.value === 'original') corrections.delete(index);
-      else corrections.set(index, input.value === 'skip' ? null : { midi: Number(input.value) });
-      render();
+    const measureNum = Math.floor(ev.start / measureSize) + 1;
+    const beatNum = ((ev.start % measureSize) / studioDivisions + 1).toFixed(2).replace(/\.00$/, '');
+    row.insertCell().textContent = `M${measureNum} · B${beatNum}`;
+
+    const pitchSel = document.createElement('select');
+    const writtenMidi = Math.max(0, Math.min(127, ev.midi + track.transpose));
+    const low = Math.max(0, writtenMidi - 12);
+    const high = Math.min(127, writtenMidi + 12);
+    for (let m = low; m <= high; m++) pitchSel.add(new Option(labelNote(m), String(m)));
+    pitchSel.value = String(writtenMidi);
+    pitchSel.addEventListener('change', () => {
+      pushUndo();
+      track.events = updateEvent(track.events, ev.id, { midi: Math.max(0, Math.min(127, Number(pitchSel.value) - track.transpose)) });
+      saveAndRender();
     });
-    row.insertCell().append(input);
+    row.insertCell().append(pitchSel);
+
+    const accSel = document.createElement('select');
+    for (const a of accidentalChoices) accSel.add(new Option(a.label, a.id));
+    accSel.value = ev.accidental ?? '';
+    accSel.addEventListener('change', () => {
+      pushUndo();
+      track.events = updateEvent(track.events, ev.id, { accidental: accSel.value });
+      saveAndRender();
+    });
+    row.insertCell().append(accSel);
+
+    const durSel = document.createElement('select');
+    for (const d of durationChoices) durSel.add(new Option(d.label, String(d.size)));
+    if (!durationChoices.some(d => d.size === ev.length)) durSel.add(new Option(`${ev.length}/${studioDivisions}`, String(ev.length)));
+    durSel.value = String(ev.length);
+    durSel.addEventListener('change', () => {
+      pushUndo();
+      track.events = updateEvent(track.events, ev.id, { length: Number(durSel.value) });
+      saveAndRender();
+    });
+    row.insertCell().append(durSel);
+
+    const dynSel = document.createElement('select');
+    for (const d of dynamicChoices) dynSel.add(new Option(d.label, d.id));
+    dynSel.value = ev.dynamic ?? '';
+    dynSel.addEventListener('change', () => {
+      pushUndo();
+      track.events = updateEvent(track.events, ev.id, { dynamic: dynSel.value });
+      saveAndRender();
+    });
+    row.insertCell().append(dynSel);
+
+    const artSel = document.createElement('select');
+    for (const a of articulationChoices) artSel.add(new Option(a.label, a.id));
+    artSel.value = ev.articulation ?? '';
+    artSel.addEventListener('change', () => {
+      pushUndo();
+      track.events = updateEvent(track.events, ev.id, { articulation: artSel.value });
+      saveAndRender();
+    });
+    row.insertCell().append(artSel);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'sm danger-btn';
+    delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', () => {
+      pushUndo();
+      track.events = deleteEvent(track.events, ev.id);
+      if (selectedEventId === ev.id) selectedEventId = null;
+      saveAndRender();
+    });
+    row.insertCell().append(delBtn);
     return row;
   }));
 }
 
-function render() {
-  el('result').hidden = !notes.length;
-  stopPlayback();
-  const edited = notes.flatMap((note, index) => {
-    const correction = corrections.get(index);
-    return correction === null ? [] : [{ ...note, ...correction, sourceIndex: index }];
+// --- Direct Interactive Verovio Print View ---
+function xmlSafeIdLocal(raw) {
+  return String(raw).replace(/[^A-Za-z0-9_-]/g, '_');
+}
+
+function getEngravedParts(scope) {
+  const project = currentProject();
+  if (scope === 'track' || project.tracks.length === 1) {
+    const track = currentTrack();
+    return [{ track, name: track.name, score: activeScores.get(track.id) }];
+  }
+  return project.tracks.map(track => ({ track, name: track.name, score: activeScores.get(track.id) }));
+}
+
+function buildExportXML(scope = 'project', includeIds = false) {
+  const project = currentProject();
+  const details = { title: project.title.trim() || 'Untitled Project', composer: project.composer.trim(), includeIds };
+  const parts = getEngravedParts(scope);
+  if (parts.length === 1) return musicXML(parts[0].score, details);
+  return multiPartMusicXML(parts, details);
+}
+
+function resolveNoteElement(noteEl, parts) {
+  const rawId = noteEl.id || '';
+  const match = rawId.match(/^cn_p(\d+)_e(.+)_s(\d+)$/);
+  if (match) {
+    const partIndex = Number(match[1]);
+    const safeEventId = match[2];
+    const part = parts[partIndex];
+    if (part) {
+      const ev = part.track.events.find(item => xmlSafeIdLocal(item.id) === safeEventId);
+      const scored = part.score.events.find(item => xmlSafeIdLocal(item.id) === safeEventId);
+      if (ev && scored) return { part, track: part.track, score: part.score, ev, scored };
+    }
+  }
+  return null;
+}
+
+function getStaffLinesBounds(staffEl) {
+  const paths = Array.from(staffEl.querySelectorAll(':scope > path'));
+  let top = Infinity, bottom = -Infinity;
+  for (const p of paths) {
+    const r = p.getBoundingClientRect();
+    if (r.width > 12) {
+      top = Math.min(top, r.top);
+      bottom = Math.max(bottom, r.bottom);
+    }
+  }
+  if (!Number.isFinite(top) || bottom <= top + 2) {
+    const r = staffEl.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom };
+  }
+  return { top, bottom };
+}
+
+function syncSelectedHighlights() {
+  const svgRoot = el('paper-preview').querySelector('svg');
+  if (!svgRoot || !engraved) return;
+  const safeSel = selectedEventId ? xmlSafeIdLocal(selectedEventId) : null;
+  for (const node of svgRoot.querySelectorAll('g.note')) {
+    const isSel = safeSel && node.id && node.id.includes(`_e${safeSel}_s`);
+    node.classList.toggle('note-selected', Boolean(isSel));
+  }
+}
+
+function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
+  const svgRoot = pageEl.querySelector('svg');
+  if (!svgRoot) return;
+  svgRoot.removeAttribute('aria-hidden');
+
+  for (const noteEl of svgRoot.querySelectorAll('g.note')) {
+    const info = resolveNoteElement(noteEl, parts);
+    if (!info) continue;
+
+    let drag = null;
+    noteEl.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.stopPropagation();
+      if (toolMode === 'erase') {
+        pushUndo();
+        info.track.events = deleteEvent(info.track.events, info.ev.id);
+        if (selectedEventId === info.ev.id) selectedEventId = null;
+        saveAndRender();
+        return;
+      }
+      const staffEl = noteEl.closest('g.staff');
+      const bounds = staffEl ? getStaffLinesBounds(staffEl) : { top: 0, bottom: 48 };
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+        staffHeight: Math.max(20, bounds.bottom - bounds.top)
+      };
+      noteEl.setPointerCapture(event.pointerId);
+    });
+
+    noteEl.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    });
+
+    noteEl.addEventListener('pointercancel', event => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+    });
+
+    noteEl.addEventListener('pointerup', event => {
+      if (drag?.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      const moved = drag.moved;
+      const staffHeight = drag.staffHeight;
+      drag = null;
+
+      const project = currentProject();
+      const switchedTrack = project.activeTrackId !== info.track.id;
+      project.activeTrackId = info.track.id;
+      selectedEventId = info.ev.id;
+
+      if (!moved) {
+        if (durationChoices.some(d => d.size === info.ev.length)) {
+          activeDuration = info.ev.length;
+          syncDurationButtons();
+        }
+        previewTone(info.scored.midi, info.track.instrument);
+        if (switchedTrack) saveAndRender();
+        else {
+          updateNoteInspector(info.score, info.track);
+          syncSelectedHighlights();
+        }
+        return;
+      }
+
+      if (info.score.tuning && info.scored.tab) {
+        const lineCount = info.score.tuning.length;
+        const stringStep = staffHeight / Math.max(1, lineCount - 1);
+        const newString = Math.max(1, Math.min(lineCount, info.scored.tab.string + Math.round(dy / stringStep)));
+        const newFret = Math.max(0, Math.min(maxFret, info.scored.tab.fret + Math.round(dx / 14)));
+        if (newString !== info.scored.tab.string || newFret !== info.scored.tab.fret) {
+          pushUndo();
+          const newWrittenMidi = info.score.tuning[newString - 1] + newFret;
+          const concert = Math.max(0, Math.min(127, newWrittenMidi - info.track.transpose));
+          info.track.events = updateEvent(info.track.events, info.ev.id, { midi: concert, string: newString });
+          previewTone(newWrittenMidi, info.track.instrument);
+          saveAndRender();
+        }
+      } else {
+        const stepPx = Math.max(3, staffHeight / 8);
+        const steps = -Math.round(dy / stepPx);
+        if (steps !== 0) {
+          pushUndo();
+          const pitch = writtenPitch(info.scored.midi, info.score.key, info.ev.accidental);
+          const newWrittenMidi = diatonicMidi(pitch.octave * 7 + 'CDEFGAB'.indexOf(pitch.step) + steps, info.score.key);
+          const concert = Math.max(0, Math.min(127, newWrittenMidi - info.track.transpose));
+          info.track.events = updateEvent(info.track.events, info.ev.id, { midi: concert, accidental: '' });
+          previewTone(newWrittenMidi, info.track.instrument);
+          saveAndRender();
+        }
+      }
+    });
+  }
+
+  // Click anywhere on a measure/staff in Add note mode to place a note directly on the engraved score
+  svgRoot.addEventListener('click', event => {
+    if (toolMode !== 'add') return;
+    if (event.target.closest('g.note')) return;
+    const measures = Array.from(svgRoot.querySelectorAll('g.measure'));
+    if (!measures.length) return;
+
+    const cx = event.clientX, cy = event.clientY;
+    let bestMeasure = null;
+    let bestMeasureIdx = 0;
+    let bestDist = Infinity;
+    measures.forEach((m, idx) => {
+      const r = m.getBoundingClientRect();
+      const dx = cx < r.left ? r.left - cx : cx > r.right ? cx - r.right : 0;
+      const dy = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0;
+      const dist = Math.hypot(dx, dy);
+      if (dist < bestDist) { bestDist = dist; bestMeasure = m; bestMeasureIdx = idx; }
+    });
+    if (!bestMeasure || bestDist > 60) return;
+
+    const staves = Array.from(bestMeasure.querySelectorAll('g.staff'));
+    if (!staves.length) return;
+    let bestStaff = staves[0], staffIdx = 0, bestStaffDist = Infinity;
+    staves.forEach((s, idx) => {
+      const r = s.getBoundingClientRect();
+      const midY = (r.top + r.bottom) / 2;
+      const d = Math.abs(cy - midY);
+      if (d < bestStaffDist) { bestStaffDist = d; bestStaff = s; staffIdx = idx; }
+    });
+
+    const part = parts[staffIdx] ?? parts[0];
+    const project = currentProject();
+    const score = part.score;
+    const track = part.track;
+    const measureSize = score.beats * studioDivisions;
+    const globalMeasureIndex = pageMeasureOffset + bestMeasureIdx;
+
+    const mRect = bestMeasure.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(0.99, (cx - mRect.left) / Math.max(1, mRect.width)));
+    // Use triplet subdivision snap automatically when placing a triplet note
+    const snap = [2, 4, 8].includes(activeDuration) ? activeDuration : project.grid;
+    const localTick = Math.min(measureSize - snap, Math.floor((frac * measureSize) / snap) * snap);
+    const startTick = globalMeasureIndex * measureSize + localTick;
+
+    const bounds = getStaffLinesBounds(bestStaff);
+    const staffHeight = Math.max(20, bounds.bottom - bounds.top);
+    let midi, preferredString = null;
+    let accidental = activeAccidental;
+    if (score.tuning) {
+      const lineCount = score.tuning.length;
+      const stringStep = staffHeight / Math.max(1, lineCount - 1);
+      preferredString = Math.max(1, Math.min(lineCount, Math.round((cy - bounds.top) / stringStep) + 1));
+      midi = score.tuning[preferredString - 1];
+      accidental = '';
+    } else {
+      const bottom = score.clef === 'F' ? 2 * 7 + 4 : 4 * 7 + 2;
+      const stepPx = staffHeight / 8;
+      const clickedStep = Math.round((bounds.bottom - cy) / stepPx);
+      if (activeAccidental === 'sharp') {
+        midi = diatonicMidi(bottom + clickedStep, null) + 1;
+      } else if (activeAccidental === 'flat') {
+        midi = diatonicMidi(bottom + clickedStep, null) - 1;
+      } else if (activeAccidental === 'natural') {
+        midi = diatonicMidi(bottom + clickedStep, null);
+      } else {
+        midi = diatonicMidi(bottom + clickedStep, score.key);
+      }
+    }
+
+    const concertMidi = Math.max(0, Math.min(127, midi - track.transpose));
+    pushUndo();
+    project.activeTrackId = track.id;
+    const { events: updated, created } = insertEvent(track.events, {
+      midi: concertMidi,
+      start: startTick,
+      length: activeDuration,
+      string: preferredString,
+      accidental
+    });
+    track.events = updated;
+    selectedEventId = created.id;
+    previewTone(midi, track.instrument);
+    saveAndRender();
   });
-  const options = settings(edited);
-  if (!notes.length) { el('estimates').textContent = ''; return; }
-  if (!el('tempo-auto').checked && !el('bpm').checkValidity()) {
-    result = null;
+
+  syncSelectedHighlights();
+}
+
+function showPaperPage() {
+  const { toolkit, total, details, size, parts, pageMeasureOffsets } = engraved;
+  paperPage = Math.max(1, Math.min(paperPage, total));
+  const pageEl = sheetPage(toolkit, paperPage, total, details, size);
+  wireInteractiveSheet(pageEl, parts, pageMeasureOffsets[paperPage - 1] ?? 0);
+  el('paper-preview').replaceChildren(pageEl);
+  el('paper-range').textContent = `Page ${paperPage} of ${total}`;
+  el('paper-previous').disabled = paperPage === 1;
+  el('paper-next').disabled = paperPage === total;
+  el('print-score').disabled = false;
+}
+
+async function refreshPaper() {
+  const request = ++paperRequest;
+  const project = currentProject();
+  const size = el('paper-size').value;
+  const scope = el('print-scope').value;
+  const details = { title: project.title.trim() || 'Untitled Project', composer: project.composer.trim() };
+  const statusEl = el('paper-status');
+  el('retry-paper').hidden = true;
+  const parts = getEngravedParts(scope);
+  let xml;
+  try {
+    xml = buildExportXML(scope, true);
+  } catch (error) {
+    engraved = null;
+    for (const control of ['print-score', 'paper-previous', 'paper-next']) el(control).disabled = true;
+    el('paper-preview').replaceChildren();
+    el('paper-range').textContent = '';
+    statusEl.textContent = error.message;
+    return;
+  }
+  if (engraved?.xml === xml && engraved.size === size && engraved.details.title === details.title && engraved.details.composer === details.composer) {
+    engraved.parts = parts;
+    showPaperPage();
+    return;
+  }
+  if (!engraved) statusEl.textContent = 'Preparing engraved score…';
+  try {
+    const toolkit = await loadEngraver();
+    if (request !== paperRequest) return;
+    toolkit.setOptions(engravingOptions(size));
+    if (!toolkit.loadData(xml)) throw new Error('This score could not be engraved.');
+    const total = toolkit.getPageCount();
+    if (!total) throw new Error('The score contains no printable pages.');
+
+    const pageMeasureOffsets = [];
+    let runningMeasures = 0;
+    for (let p = 1; p <= total; p++) {
+      pageMeasureOffsets.push(runningMeasures);
+      const svgStr = toolkit.renderToSVG(p);
+      const matches = svgStr.match(/class="measure"/g);
+      runningMeasures += matches ? matches.length : 0;
+    }
+
+    engraved = { xml, toolkit, size, details, total, parts, pageMeasureOffsets };
+    statusEl.textContent = '';
+    showPaperPage();
+  } catch (error) {
+    if (request !== paperRequest) return;
+    engraved = null;
+    for (const control of ['print-score', 'paper-previous', 'paper-next']) el(control).disabled = true;
+    statusEl.textContent = `${error.message} You can still edit notes in the Note list below or export MusicXML.`;
+    el('retry-paper').hidden = false;
+  }
+}
+
+function preparePrint() {
+  if (!engraved) return false;
+  if (document.body.classList.contains('print-ready')) return true;
+  const { toolkit, total, details, size } = engraved;
+  const pages = Array.from({ length: total }, (_, index) => sheetPage(toolkit, index + 1, total, details, size));
+  el('paper-rule').textContent = `@page { size: ${paperSizes[size][2]} portrait; margin: 0; }`;
+  el('print-sheets').replaceChildren(...pages);
+  document.body.classList.add('print-ready');
+  document.title = details.title;
+  return true;
+}
+
+function render() {
+  stopPlayback();
+  const project = currentProject();
+  const track = currentTrack();
+  if (!project.tempoAuto && !el('bpm').checkValidity()) {
     el('play').disabled = true;
     el('download').disabled = true;
     el('note-count').textContent = 'Enter a whole-number tempo from 30 to 300 BPM.';
-    el('score-pager').hidden = true;
-    el('score-hint').textContent = '';
-    el('score').replaceChildren();
-    if (scoreView === 'paper') refreshPaper();
     return;
   }
-  result = scoreMelody(edited, { ...options, origin: notes[0].start });
-  const count = result.events.length;
-  const outside = result.tuning ? result.events.filter(event => !event.tab).length : 0;
-  el('play').disabled = count === 0;
-  el('download').disabled = count === 0 || outside > 0;
-  const details = [result.key?.name, result.format === 'guitar' ? 'Guitar TAB' : result.format === 'bass' ? 'Bass TAB' : ''].filter(Boolean);
-  el('note-count').textContent = count ? [`${count} ${count === 1 ? 'note' : 'notes'}`, `${result.bpm} BPM`, `${result.beats}/4`, ...details].join(' · ') : 'Restore a detected note to make a score.';
-  el('score-hint').textContent = outside ? `${outside} ${outside === 1 ? 'note is' : 'notes are'} outside the TAB range (×). Correct them below or switch to staff notation to export.` : count ?
-    result.tuning ? 'Drag across to change the fret or up and down to change the string.' : 'Drag notes up or down to change their pitch. You can also focus a note and use the arrow keys.' : '';
-  if (scoreView === 'paper') refreshPaper();
-  else staff(result);
+  const { resolved, scores } = buildAllScores(project);
+  activeScores = scores;
+  syncProjectHeaderUI(project, resolved);
+  renderTrackList(project);
+
+  const score = scores.get(track.id);
+  const totalNotes = project.tracks.reduce((sum, t) => sum + t.events.length, 0);
+  const hasRec = recordings.has(track.id);
+  const tabInvalid = project.tracks.some(t => {
+    const sc = scores.get(t.id);
+    return sc.tuning && sc.events.some(ev => !ev.tab);
+  });
+
+  el('play').disabled = totalNotes === 0;
+  el('play-original').disabled = !hasRec;
+  el('play-compare').disabled = !hasRec || totalNotes === 0;
+  el('download').disabled = totalNotes === 0 || tabInvalid;
+
+  const details = [
+    score.key?.name,
+    track.format === 'guitar' ? 'Guitar TAB' : track.format === 'bass' ? 'Bass TAB' : `${score.clef === 'F' ? 'Bass' : 'Treble'} staff`
+  ].filter(Boolean);
+  el('note-count').textContent = [
+    `Active: ${track.name} (${track.events.length} ${track.events.length === 1 ? 'note' : 'notes'})`,
+    `${project.tracks.length} ${project.tracks.length === 1 ? 'track' : 'tracks'}`,
+    `${resolved.bpm} BPM`,
+    `${resolved.beats}/4`,
+    ...details
+  ].join(' · ');
+
+  updateScoreHint();
+  updateNoteInspector(score, track);
+  renderEventTable(score, track);
+  refreshPaper();
 }
 
+function saveAndRender() {
+  persistWorkspace();
+  render();
+}
+
+// --- Audio Synthesis & Playback ---
+let previewCtx = null;
+function previewTone(midi, instrument = 'piano') {
+  try {
+    if (!previewCtx || previewCtx.state === 'closed') previewCtx = new AudioContext();
+    if (previewCtx.state === 'suspended') previewCtx.resume().catch(() => {});
+    scheduleSynthNote(previewCtx, previewCtx.destination, {
+      midi, when: previewCtx.currentTime + 0.005, duration: 0.24, instrument, volume: 0.7, dynamic: 'mf', articulation: ''
+    });
+  } catch {}
+}
+
+function scheduleSynthNote(ctx, dest, { midi, when, duration, instrument, volume, dynamic, articulation }) {
+  const freq = 440 * 2 ** ((midi - 69) / 12);
+  const baseGain = (dynamicChoices.find(d => d.id === dynamic)?.gain ?? 0.22) * volume;
+  const vel = articulation === 'accent' ? baseGain * 1.35 : baseGain;
+  const gate = articulation === 'staccato' ? Math.max(0.05, duration * 0.52) : articulation === 'tenuto' ? duration * 0.98 : Math.max(0.06, duration * 0.9);
+  const end = when + gate;
+
+  const gain = ctx.createGain();
+  gain.connect(dest);
+
+  if (instrument === 'guitar' || instrument === 'bass') {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    osc.type = instrument === 'bass' ? 'triangle' : 'sawtooth';
+    osc.frequency.setValueAtTime(freq, when);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(instrument === 'bass' ? 420 : 1900, when);
+    filter.frequency.exponentialRampToValueAtTime(instrument === 'bass' ? 180 : 520, end);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(vel, when + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0008, end);
+    osc.connect(filter).connect(gain);
+    osc.start(when);
+    osc.stop(end + 0.02);
+  } else if (instrument === 'strings') {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1600, when);
+    filter.connect(gain);
+    for (const detune of [-5, 5]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, when);
+      osc.detune.setValueAtTime(detune, when);
+      osc.connect(filter);
+      osc.start(when);
+      osc.stop(end + 0.04);
+    }
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(vel * 0.6, when + Math.min(0.08, gate * 0.35));
+    gain.gain.setValueAtTime(vel * 0.55, Math.max(when + 0.02, end - 0.05));
+    gain.gain.linearRampToValueAtTime(0.0001, end + 0.03);
+  } else if (instrument === 'flute') {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, when);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(vel * 0.9, when + 0.03);
+    gain.gain.linearRampToValueAtTime(0.0001, end);
+    osc.connect(gain);
+    osc.start(when);
+    osc.stop(end + 0.02);
+  } else if (instrument === 'synth') {
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, when);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(vel, when + 0.015);
+    gain.gain.linearRampToValueAtTime(vel * 0.75, when + Math.min(0.1, gate * 0.5));
+    gain.gain.linearRampToValueAtTime(0.0001, end);
+    osc.connect(gain);
+    osc.start(when);
+    osc.stop(end + 0.02);
+  } else {
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.frequency.setValueAtTime(freq * 2, when);
+    g2.gain.value = 0.25;
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(vel, when + 0.01);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vel * 0.45), when + Math.min(0.28, gate * 0.7));
+    gain.gain.linearRampToValueAtTime(0.0001, end);
+    osc1.connect(gain);
+    osc2.connect(g2).connect(gain);
+    osc1.start(when);
+    osc2.start(when);
+    osc1.stop(end + 0.02);
+    osc2.stop(end + 0.02);
+  }
+}
+
+function scheduleClick(ctx, dest, when, accented) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.setValueAtTime(accented ? 1200 : 820, when);
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.linearRampToValueAtTime(accented ? 0.2 : 0.11, when + 0.003);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
+  osc.connect(gain).connect(dest);
+  osc.start(when);
+  osc.stop(when + 0.045);
+}
+
+function clearPlayingHighlights() {
+  for (const node of el('paper-preview').querySelectorAll('g.note.note-playing')) node.classList.remove('note-playing');
+}
+
+function stopPlayback() {
+  if (!playback) return;
+  clearInterval(playback.timer);
+  playback.context.close().catch(() => {});
+  playback = null;
+  clearPlayingHighlights();
+  el('play').textContent = 'Play score';
+  el('play-original').textContent = 'Play original';
+  el('play-compare').textContent = 'Compare (Orig + Score)';
+}
+
+async function startPlayback(mode = 'score') {
+  if (playback) {
+    const same = playback.mode === mode;
+    stopPlayback();
+    if (same) return;
+  }
+  const project = currentProject();
+  const activeTrack = currentTrack();
+  const rec = recordings.get(activeTrack.id);
+  const speed = Number(el('playback-speed').value) || 1;
+  const resolved = resolveProjectSettings(project);
+  const effectiveBpm = resolved.bpm * speed;
+  const secPerTick = 60 / effectiveBpm / studioDivisions;
+
+  const anySolo = project.tracks.some(t => t.solo);
+  const playableTracks = project.tracks.filter(t => !t.muted && (!anySolo || t.solo));
+
+  let startTick = 0;
+  if (el('play-from-selected').checked && selectedEventId) {
+    const sel = activeTrack.events.find(ev => ev.id === selectedEventId);
+    if (sel) startTick = Math.floor(sel.start / (resolved.beats * studioDivisions)) * (resolved.beats * studioDivisions);
+  }
+
+  const scoreQueue = [];
+  if (mode === 'score' || mode === 'compare') {
+    const tracksToPlay = mode === 'compare' ? [activeTrack] : playableTracks;
+    for (const tr of tracksToPlay) {
+      const sc = activeScores.get(tr.id);
+      if (!sc) continue;
+      for (const ev of sc.events) {
+        if (ev.start + ev.length <= startTick) continue;
+        scoreQueue.push({
+          trackId: tr.id,
+          id: ev.id,
+          safeId: xmlSafeIdLocal(ev.id),
+          midi: ev.midi,
+          startTick: ev.start - startTick,
+          length: ev.length,
+          instrument: tr.instrument,
+          volume: tr.volume,
+          dynamic: ev.dynamic,
+          articulation: ev.articulation
+        });
+      }
+    }
+    scoreQueue.sort((a, b) => a.startTick - b.startTick);
+  }
+
+  if (mode === 'score' && !scoreQueue.length) return;
+  if ((mode === 'original' || mode === 'compare') && !rec) return;
+
+  const context = new AudioContext();
+  const playing = { context, mode };
+  playback = playing;
+  if (mode === 'score') el('play').textContent = 'Stop score';
+  if (mode === 'original') el('play-original').textContent = 'Stop original';
+  if (mode === 'compare') el('play-compare').textContent = 'Stop compare';
+
+  try {
+    await context.resume();
+    if (playback !== playing) return;
+    const startTime = context.currentTime + 0.05;
+
+    let scoreDest = context.destination;
+    if (mode === 'compare' && typeof context.createStereoPanner === 'function') {
+      const rightPan = context.createStereoPanner();
+      rightPan.pan.value = 0.45;
+      rightPan.connect(context.destination);
+      scoreDest = rightPan;
+    }
+
+    let recEndTime = startTime;
+    if ((mode === 'original' || mode === 'compare') && rec) {
+      const buffer = context.createBuffer(1, rec.samples.length, rec.sampleRate);
+      buffer.copyToChannel(rec.samples, 0);
+      const src = context.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.value = speed;
+      const recGain = context.createGain();
+      recGain.gain.value = mode === 'compare' ? 0.72 : 1;
+      let recDest = context.destination;
+      if (mode === 'compare' && typeof context.createStereoPanner === 'function') {
+        const leftPan = context.createStereoPanner();
+        leftPan.pan.value = -0.45;
+        leftPan.connect(context.destination);
+        recDest = leftPan;
+      }
+      src.connect(recGain).connect(recDest);
+      const offsetSec = Math.max(0, rec.origin + startTick * (60 / resolved.bpm / studioDivisions));
+      src.start(startTime, offsetSec);
+      recEndTime = startTime + Math.max(0, (buffer.duration - offsetSec) / speed);
+    }
+
+    const lastTick = scoreQueue.length ? Math.max(...scoreQueue.map(n => n.startTick + n.length)) : 0;
+    const scoreEndTime = startTime + lastTick * secPerTick;
+    const finishTime = Math.max(scoreEndTime, recEndTime) + 0.1;
+
+    let noteIdx = 0;
+    let nextBeat = 0;
+    const useClick = el('play-click').checked && mode !== 'original';
+
+    function schedule() {
+      const now = context.currentTime;
+      while (noteIdx < scoreQueue.length && startTime + scoreQueue[noteIdx].startTick * secPerTick < now + 0.35) {
+        const item = scoreQueue[noteIdx++];
+        const when = Math.max(now, startTime + item.startTick * secPerTick);
+        const dur = item.length * secPerTick;
+        if (dur > 0.015) scheduleSynthNote(context, scoreDest, { ...item, when, duration: dur });
+      }
+      if (useClick) {
+        while (nextBeat * studioDivisions < lastTick && startTime + nextBeat * studioDivisions * secPerTick < now + 0.35) {
+          const when = startTime + nextBeat * studioDivisions * secPerTick;
+          if (when >= now - 0.02) scheduleClick(context, context.destination, Math.max(now, when), nextBeat % resolved.beats === 0);
+          nextBeat++;
+        }
+      }
+      if (mode !== 'original') {
+        const elapsedTicks = (now - startTime) / secPerTick;
+        clearPlayingHighlights();
+        if (elapsedTicks >= 0) {
+          const svgRoot = el('paper-preview').querySelector('svg');
+          if (svgRoot) {
+            for (const item of scoreQueue) {
+              if (elapsedTicks >= item.startTick && elapsedTicks < item.startTick + item.length) {
+                for (const node of svgRoot.querySelectorAll(`g.note[id*="_e${item.safeId}_s"]`)) {
+                  node.classList.add('note-playing');
+                }
+              }
+            }
+          }
+        }
+      }
+      if (now >= finishTime) stopPlayback();
+    }
+    schedule();
+    playing.timer = setInterval(schedule, 60);
+  } catch {
+    stopPlayback();
+    status('Could not start audio playback in this browser.', true);
+  }
+}
+
+// --- Audio Capture & Transcription ---
 async function analyze(samples, rate, request) {
   el('progress').hidden = false;
   el('progress').value = 0;
   status('Finding notes…');
-  const found = await detectMelody(samples, rate, { onProgress: value => { if (request === version) el('progress').value = value; }, cancelled: () => request !== version });
+  const found = await detectMelody(samples, rate, {
+    onProgress: value => { if (request === version) el('progress').value = value; },
+    cancelled: () => request !== version
+  });
   if (request !== version) return;
-  notes = found;
-  rhythm = estimateRhythm(found);
-  editDetectedNotes();
-  render();
-  status(found.length ? 'Melody transcribed. Check the score and revise any guesses.' : 'No stable notes found. Try a clearer, slower melody.');
+  const project = currentProject();
+  const track = currentTrack();
+  pushUndo();
+  const est = estimateRhythm(found);
+  track.detectedNotes = found;
+  track.origin = found[0]?.start ?? 0;
+  track.rhythm = est;
+  recordings.set(track.id, { samples: new Float32Array(samples), sampleRate: rate, origin: track.origin });
+
+  const bpm = project.tempoAuto ? (est.bpm ?? project.bpm ?? 100) : project.bpm;
+  if (project.tempoAuto && est.bpm) project.bpm = est.bpm;
+  if (project.meterAuto && est.beats) project.beats = est.beats;
+
+  track.events = eventsFromDetected(found, { bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions });
+  selectedEventId = null;
+  saveAndRender();
+  status(found.length
+    ? `Transcribed ${found.length} notes into "${track.name}". Click any note on the engraved score to edit, or use "Compare (Orig + Score)".`
+    : 'No stable notes found. Try a clearer, slower melody.');
 }
 
 function turnStart() {
   stopPlayback();
   paperRequest++;
-  engraved = null;
   el('progress').hidden = true;
-  notes = [];
-  rhythm = {};
-  scorePage = 0;
-  paperPage = 1;
-  editPage = 0;
-  corrections.clear();
-  el('events').replaceChildren();
-  result = null;
-  el('result').hidden = true;
   setBusy(true);
   return ++version;
 }
@@ -1133,14 +2613,18 @@ async function loadAudio(file, request = turnStart(), fromMicrophone = false) {
     if (decoded.duration > recordingLimit && !fromMicrophone) throw new Error('Choose an audio clip of five minutes or less.');
     let samples = decoded.getChannelData(0), energy = -1;
     for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
-      const track = decoded.getChannelData(channel);
+      const ch = decoded.getChannelData(channel);
       let power = 0;
-      for (let i = 0; i < track.length; i += 8) power += track[i] ** 2;
-      if (power > energy) { energy = power; samples = track; }
+      for (let i = 0; i < ch.length; i += 8) power += ch[i] ** 2;
+      if (power > energy) { energy = power; samples = ch; }
     }
     await analyze(samples.subarray(0, decoded.sampleRate * recordingLimit), decoded.sampleRate, request);
-  } catch (error) { if (request === version) status(error.message, true); }
-  finally { if (context) await context.close().catch(() => {}); finish(request); }
+  } catch (error) {
+    if (request === version) status(error.message, true);
+  } finally {
+    if (context) await context.close().catch(() => {});
+    finish(request);
+  }
 }
 
 function releaseRecording() {
@@ -1200,75 +2684,349 @@ async function record() {
   }
 }
 
-function stopPlayback() {
-  if (!playback) return;
-  clearInterval(playback.timer);
-  playback.context.close().catch(() => {});
-  playback = null;
-  el('play').textContent = 'Play score';
-}
-
-async function play() {
-  if (playback) { stopPlayback(); return; }
-  if (!result?.events.length) return;
-  const context = new AudioContext();
-  const playing = { context };
-  playback = playing;
-  el('play').textContent = 'Stop playback';
-  try {
-    await context.resume();
-    if (playback !== playing) return;
-    const seconds = 60 / result.bpm / 4;
-    const events = result.events;
-    const start = context.currentTime + 0.04;
-    const last = events.at(-1);
-    const finish = start + (last.start + last.length) * seconds;
-    let index = 0;
-    function schedule() {
-      const now = context.currentTime;
-      while (index < events.length && start + events[index].start * seconds < now + 0.35) {
-        const event = events[index++];
-        const startTime = start + event.start * seconds;
-        const endTime = startTime + event.length * seconds;
-        const when = Math.max(now, startTime);
-        if (endTime <= when + 0.015) continue;
-        const tone = context.createOscillator();
-        const gain = context.createGain();
-        tone.frequency.value = 440 * 2 ** ((event.midi - 69) / 12);
-        gain.gain.setValueAtTime(0, when);
-        gain.gain.linearRampToValueAtTime(0.2, when + 0.012);
-        gain.gain.linearRampToValueAtTime(0, endTime);
-        tone.connect(gain).connect(context.destination);
-        tone.start(when);
-        tone.stop(endTime);
-      }
-      if (now >= finish) stopPlayback();
-    }
-    schedule();
-    playing.timer = setInterval(schedule, 80);
-  } catch { stopPlayback(); status('Could not play the score in this browser.', true); }
-}
-
-function download() {
-  if (!result?.events.length || el('download').disabled) return;
-  const details = scoreDetails();
-  const url = URL.createObjectURL(new Blob([musicXML(result, details)], { type: 'application/vnd.recordare.musicxml+xml' }));
+function downloadMusicXML() {
+  if (el('download').disabled) return;
+  const project = currentProject();
+  const xml = buildExportXML(el('print-scope').value, false);
+  const url = URL.createObjectURL(new Blob([xml], { type: 'application/vnd.recordare.musicxml+xml' }));
   const link = document.createElement('a');
   link.href = url;
-  const name = details.title.replace(/[^\p{L}\p{N}.-]+/gu, '-').replace(/^-+|-+$/g, '') || 'melody';
-  link.download = `${name}${result.tuning ? `-${result.format}-tab` : ''}.musicxml`;
+  const name = (project.title || 'melody').replace(/[^\p{L}\p{N}.-]+/gu, '-').replace(/^-+|-+$/g, '') || 'melody';
+  link.download = `${name}.musicxml`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+// --- Project & Track Event Wiring ---
+el('project-select').addEventListener('change', () => {
+  workspace.activeProjectId = el('project-select').value;
+  undoStack.length = 0;
+  redoStack.length = 0;
+  selectedEventId = null;
+  paperPage = 1;
+  editPage = 0;
+  syncUndoButtons();
+  saveAndRender();
+});
+el('new-project').addEventListener('click', () => {
+  const created = createProject({ title: `Project ${workspace.projects.length + 1}` });
+  workspace.projects.push(created);
+  workspace.activeProjectId = created.id;
+  undoStack.length = 0;
+  redoStack.length = 0;
+  selectedEventId = null;
+  paperPage = 1;
+  syncUndoButtons();
+  saveAndRender();
+});
+el('dup-project').addEventListener('click', () => {
+  const src = currentProject();
+  const copy = createProject({ ...JSON.parse(JSON.stringify(src)), id: undefined, title: `${src.title || 'Untitled Project'} (Copy)` });
+  workspace.projects.push(copy);
+  workspace.activeProjectId = copy.id;
+  selectedEventId = null;
+  paperPage = 1;
+  saveAndRender();
+});
+el('delete-project').addEventListener('click', () => {
+  if (workspace.projects.length <= 1) return;
+  const id = workspace.activeProjectId;
+  workspace.projects = workspace.projects.filter(p => p.id !== id);
+  workspace.activeProjectId = workspace.projects[0].id;
+  selectedEventId = null;
+  paperPage = 1;
+  undoStack.length = 0;
+  redoStack.length = 0;
+  syncUndoButtons();
+  saveAndRender();
+});
+el('export-project').addEventListener('click', () => {
+  const project = currentProject();
+  const json = serializeWorkspace({ projects: [project], activeProjectId: project.id });
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  const name = (project.title || 'project').replace(/[^\p{L}\p{N}.-]+/gu, '-').replace(/^-+|-+$/g, '') || 'project';
+  link.download = `${name}.cecilia.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+el('import-project').addEventListener('change', async () => {
+  const file = el('import-project').files[0];
+  el('import-project').value = '';
+  if (!file) return;
+  try {
+    const imported = deserializeWorkspace(await file.text());
+    for (const p of imported.projects) workspace.projects.push(createProject({ ...p, id: undefined }));
+    workspace.activeProjectId = workspace.projects.at(-1).id;
+    selectedEventId = null;
+    paperPage = 1;
+    status(`Imported "${currentProject().title}".`);
+    saveAndRender();
+  } catch (err) {
+    status(err.message || 'Could not import project file.', true);
+  }
+});
+
+el('add-track').addEventListener('click', () => {
+  const project = currentProject();
+  pushUndo();
+  const track = createTrack({ name: `Track ${project.tracks.length + 1}` });
+  project.tracks.push(track);
+  project.activeTrackId = track.id;
+  selectedEventId = null;
+  saveAndRender();
+});
+
+// Project heading inputs
+el('work-title').addEventListener('input', () => {
+  currentProject().title = el('work-title').value;
+  persistWorkspace();
+  const opt = el('project-select').selectedOptions[0];
+  if (opt) opt.textContent = `${currentProject().title || 'Untitled Project'} (${currentProject().tracks.length} ${currentProject().tracks.length === 1 ? 'track' : 'tracks'})`;
+});
+el('work-title').addEventListener('change', () => { paperPage = 1; refreshPaper(); });
+el('composer').addEventListener('input', () => { currentProject().composer = el('composer').value; persistWorkspace(); });
+el('composer').addEventListener('change', () => { paperPage = 1; refreshPaper(); });
+
+el('tempo-auto').addEventListener('change', () => {
+  pushUndo();
+  currentProject().tempoAuto = el('tempo-auto').checked;
+  saveAndRender();
+});
+el('bpm').addEventListener('change', () => {
+  const val = Math.round(el('bpm').valueAsNumber);
+  if (!Number.isInteger(val) || val < 30 || val > 300) { render(); return; }
+  pushUndo();
+  currentProject().tempoAuto = false;
+  currentProject().bpm = val;
+  saveAndRender();
+});
+el('meter').addEventListener('change', () => {
+  pushUndo();
+  const v = el('meter').value;
+  currentProject().meterAuto = v === 'auto';
+  if (v !== 'auto') currentProject().beats = Number(v);
+  saveAndRender();
+});
+el('key').addEventListener('change', () => {
+  pushUndo();
+  const v = el('key').value;
+  currentProject().keyAuto = v === 'auto';
+  if (v !== 'auto') currentProject().keyId = v;
+  saveAndRender();
+});
+el('grid').addEventListener('change', () => {
+  currentProject().grid = Number(el('grid').value);
+  saveAndRender();
+});
+
+// Capture controls
 el('file').addEventListener('change', () => { const file = el('file').files[0]; if (file) loadAudio(file); el('file').value = ''; });
 el('record').addEventListener('click', record);
-el('play').addEventListener('click', play);
-el('download').addEventListener('click', download);
-el('show-paper').addEventListener('click', () => showScoreView('paper'));
-el('show-editor').addEventListener('click', () => showScoreView('editor'));
+el('retranscribe').addEventListener('click', () => {
+  const project = currentProject();
+  const track = currentTrack();
+  if (!track.detectedNotes.length) return;
+  pushUndo();
+  const resolved = resolveProjectSettings(project);
+  track.events = eventsFromDetected(track.detectedNotes, { bpm: resolved.bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions });
+  selectedEventId = null;
+  status(`Re-quantized "${track.name}" at ${resolved.bpm} BPM.`);
+  saveAndRender();
+});
+el('clear-track').addEventListener('click', () => {
+  const track = currentTrack();
+  if (!track.events.length && !track.detectedNotes.length) return;
+  pushUndo();
+  track.events = [];
+  track.detectedNotes = [];
+  recordings.delete(track.id);
+  selectedEventId = null;
+  saveAndRender();
+});
+
+// Transport & Comparison
+el('play').addEventListener('click', () => startPlayback('score'));
+el('play-original').addEventListener('click', () => startPlayback('original'));
+el('play-compare').addEventListener('click', () => startPlayback('compare'));
+el('download').addEventListener('click', downloadMusicXML);
+
+// Composing Toolbar
+el('tool-select').addEventListener('click', () => setToolMode('select'));
+el('tool-add').addEventListener('click', () => setToolMode('add'));
+el('tool-erase').addEventListener('click', () => setToolMode('erase'));
+el('btn-halftime').addEventListener('click', () => {
+  const track = currentTrack();
+  if (!track.events.length) return;
+  pushUndo();
+  track.events = scaleEventsRhythm(track.events, 2);
+  saveAndRender();
+});
+el('btn-doubletime').addEventListener('click', () => {
+  const track = currentTrack();
+  if (!track.events.length) return;
+  pushUndo();
+  track.events = scaleEventsRhythm(track.events, 0.5);
+  saveAndRender();
+});
+el('btn-quantize').addEventListener('click', () => {
+  const track = currentTrack();
+  if (!track.events.length) return;
+  pushUndo();
+  track.events = quantizeEvents(track.events, currentProject().grid);
+  saveAndRender();
+});
+el('btn-add-measure').addEventListener('click', () => {
+  const track = currentTrack();
+  const score = activeScores.get(track.id);
+  pushUndo();
+  track.minMeasures = Math.max(track.minMeasures, score ? score.measures.length : 0) + 1;
+  saveAndRender();
+});
+el('btn-undo').addEventListener('click', () => applyUndo(false));
+el('btn-redo').addEventListener('click', () => applyUndo(true));
+
+// Selected Note Inspector (Pitch, Sharps/Flats/Naturals, Respell, Triplets)
+function nudgeSelectedPitch(delta, accidental) {
+  const track = currentTrack();
+  const ev = track.events.find(item => item.id === selectedEventId);
+  if (!ev) return;
+  pushUndo();
+  const nextMidi = Math.max(0, Math.min(127, ev.midi + delta));
+  const patch = { midi: nextMidi };
+  if (accidental !== undefined) patch.accidental = accidental;
+  track.events = updateEvent(track.events, ev.id, patch);
+  previewTone(Math.max(0, Math.min(127, nextMidi + track.transpose)), track.instrument);
+  saveAndRender();
+}
+el('insp-oct-down').addEventListener('click', () => nudgeSelectedPitch(-12));
+el('insp-semi-down').addEventListener('click', () => nudgeSelectedPitch(-1, 'flat'));
+el('insp-semi-up').addEventListener('click', () => nudgeSelectedPitch(1, 'sharp'));
+el('insp-oct-up').addEventListener('click', () => nudgeSelectedPitch(12));
+
+function applyAccidentalToSelected(targetAcc) {
+  const track = currentTrack();
+  const score = activeScores.get(track.id);
+  const ev = track.events.find(item => item.id === selectedEventId);
+  if (!ev || !score) return;
+  const writtenMidi = Math.max(0, Math.min(127, ev.midi + track.transpose));
+  const p = writtenPitch(writtenMidi, score.key, ev.accidental);
+  const targetAlter = targetAcc === 'sharp' ? 1 : targetAcc === 'flat' ? -1 : 0;
+  const delta = targetAlter - p.alter;
+  nudgeSelectedPitch(delta, targetAcc);
+}
+el('insp-sharp').addEventListener('click', () => applyAccidentalToSelected('sharp'));
+el('insp-flat').addEventListener('click', () => applyAccidentalToSelected('flat'));
+el('insp-natural').addEventListener('click', () => applyAccidentalToSelected('natural'));
+el('insp-respell').addEventListener('click', () => {
+  const track = currentTrack();
+  const score = activeScores.get(track.id);
+  const ev = track.events.find(item => item.id === selectedEventId);
+  if (!ev || !score) return;
+  const writtenMidi = Math.max(0, Math.min(127, ev.midi + track.transpose));
+  const p = writtenPitch(writtenMidi, score.key, ev.accidental);
+  const nextAcc = p.alter > 0 ? 'flat' : p.alter < 0 ? 'sharp' : '';
+  if (!nextAcc) return;
+  pushUndo();
+  track.events = updateEvent(track.events, ev.id, { accidental: nextAcc });
+  saveAndRender();
+});
+
+el('insp-triplet').addEventListener('click', () => {
+  const track = currentTrack();
+  const ev = track.events.find(item => item.id === selectedEventId);
+  if (!ev) return;
+  // Turn selected note into a 3-note triplet fitting its rhythmic span
+  const unit = ev.length >= 24 ? 8 : ev.length >= 12 ? 4 : 2;
+  pushUndo();
+  const without = deleteEvent(track.events, ev.id);
+  const { events: updated, created } = insertTriplet(without, {
+    midi: ev.midi,
+    start: ev.start,
+    unitLength: unit,
+    string: ev.string,
+    accidental: ev.accidental,
+    dynamic: ev.dynamic,
+    articulation: ev.articulation
+  });
+  track.events = updated;
+  if (created) selectedEventId = created.id;
+  activeDuration = unit;
+  syncDurationButtons();
+  saveAndRender();
+});
+
+el('insp-left').addEventListener('click', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  const track = currentTrack();
+  track.events = shiftEvent(track.events, selectedEventId, -currentProject().grid);
+  saveAndRender();
+});
+el('insp-right').addEventListener('click', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  const track = currentTrack();
+  track.events = shiftEvent(track.events, selectedEventId, currentProject().grid);
+  saveAndRender();
+});
+el('insp-duration').addEventListener('change', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  const size = Number(el('insp-duration').value);
+  activeDuration = size;
+  syncDurationButtons();
+  currentTrack().events = updateEvent(currentTrack().events, selectedEventId, { length: size });
+  saveAndRender();
+});
+el('insp-dynamic').addEventListener('change', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  currentTrack().events = updateEvent(currentTrack().events, selectedEventId, { dynamic: el('insp-dynamic').value });
+  saveAndRender();
+});
+el('insp-articulation').addEventListener('change', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  currentTrack().events = updateEvent(currentTrack().events, selectedEventId, { articulation: el('insp-articulation').value });
+  saveAndRender();
+});
+el('insp-string').addEventListener('change', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  const val = el('insp-string').value;
+  currentTrack().events = updateEvent(currentTrack().events, selectedEventId, { string: val ? Number(val) : null });
+  saveAndRender();
+});
+el('insp-dup').addEventListener('click', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  const track = currentTrack();
+  const { events: updated, created } = duplicateEvent(track.events, selectedEventId);
+  track.events = updated;
+  if (created) selectedEventId = created.id;
+  saveAndRender();
+});
+el('insp-del').addEventListener('click', () => {
+  if (!selectedEventId) return;
+  pushUndo();
+  const track = currentTrack();
+  track.events = deleteEvent(track.events, selectedEventId);
+  selectedEventId = null;
+  saveAndRender();
+});
+
+// Print & Paging
 el('retry-paper').addEventListener('click', refreshPaper);
-for (const id of ['work-title', 'composer', 'paper-size']) el(id).addEventListener('change', () => { paperPage = 1; refreshPaper(); });
+for (const id of ['print-scope', 'paper-size']) {
+  el(id).addEventListener('change', () => {
+    currentProject().paperSize = el('paper-size').value;
+    persistWorkspace();
+    paperPage = 1;
+    refreshPaper();
+  });
+}
 el('print-score').addEventListener('click', () => {
   try { if (preparePrint()) window.print(); }
   catch (error) { el('paper-status').textContent = error.message; }
@@ -1279,20 +3037,51 @@ window.addEventListener('afterprint', () => {
   el('print-sheets').replaceChildren();
   document.title = appTitle;
 });
-for (const id of ['bpm', 'tempo-auto', 'grid', 'transpose', 'clef', 'meter', 'key', 'format']) el(id).addEventListener('change', render);
+
+// Global keyboard shortcuts
+window.addEventListener('keydown', event => {
+  if (event.target.closest('input, select, textarea')) return;
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+    event.preventDefault();
+    applyUndo(event.shiftKey);
+    return;
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'y') {
+    event.preventDefault();
+    applyUndo(true);
+    return;
+  }
+  if (!selectedEventId) return;
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault();
+    nudgeSelectedPitch((event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 12 : 1));
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    pushUndo();
+    const track = currentTrack();
+    track.events = shiftEvent(track.events, selectedEventId, currentProject().grid * (event.key === 'ArrowRight' ? 1 : -1));
+    saveAndRender();
+  } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault();
+    pushUndo();
+    const track = currentTrack();
+    track.events = deleteEvent(track.events, selectedEventId);
+    selectedEventId = null;
+    saveAndRender();
+  }
+});
+
 for (const [name, direction] of [['previous', -1], ['next', 1]]) {
-  el(`score-${name}`).addEventListener('click', () => { scorePage += direction; if (result) staff(result); });
-  el(`edit-${name}`).addEventListener('click', () => { editPage += direction; editDetectedNotes(); });
+  el(`edit-${name}`).addEventListener('click', () => {
+    editPage += direction;
+    const track = currentTrack();
+    const score = activeScores.get(track.id);
+    if (score) renderEventTable(score, track);
+  });
   el(`paper-${name}`).addEventListener('click', () => { if (engraved) { paperPage += direction; showPaperPage(); } });
 }
-let scoreWidth = 0;
-if (typeof ResizeObserver === 'function') new ResizeObserver(([entry]) => {
-  const width = Math.round(entry.contentRect.width);
-  if (width && width !== scoreWidth && result && scoreView === 'editor') staff(result);
-  scoreWidth = width;
-}).observe(el('score'));
+
 window.addEventListener('pagehide', () => { version++; releaseRecording(); stopPlayback(); finish(version); });
-render();
 
 el('demo').addEventListener('click', async () => {
   const request = turnStart();
@@ -1311,6 +3100,9 @@ el('demo').addEventListener('click', async () => {
   catch (error) { status(error.message, true); }
   finally { finish(request); }
 });
+
+syncUndoButtons();
+render();
 
 </script>
 </body>

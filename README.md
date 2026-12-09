@@ -1,21 +1,15 @@
-# St. Cecilia Melody Sketch
+# St. Cecilia Melody Sketch Studio
 
-Turn a melody of up to five minutes into an editable score. Record or choose an audio file up to 256 MB. The app processes the audio in your browser and exports MusicXML for a notation editor. It follows one pitch at a time and works best with one clear instrument or voice.
+Turn a melody of up to five minutes into an editable score, or compose from scratch across multi-track projects. Record or choose an audio file up to 256 MB. Audio and score processing stay in your browser, projects auto-save locally (with JSON export/import), and scores export as single-part or multi-part MusicXML.
 
-## Try it
+## Features
 
-Download the repository and open `index.html`, then select **Try example** or **Choose audio**. Microphone recording needs a browser that supports `MediaRecorder` on HTTPS or localhost. Use automatic estimates or set your tempo, time signature (2/4, 3/4, or 4/4), and major or minor key before recording. A manual key describes the written pitches after any transposition. A sparse melody may leave the estimates uncertain. In that case the app uses 100 BPM, 4/4, or no key signature, as applicable.
-
-Choose a treble or bass staff, standard six-string guitar TAB, or standard four-string bass TAB. Drag a staff note vertically to move it by staff steps. In TAB, drag across to change the fret and vertically to choose a string. Focus a note and use the arrow keys to change pitch by semitones or hold Shift for octaves. **Correct detected notes** offers an alternate pitch picker and lets you omit a note. A × in TAB marks a note outside the instrument’s 24-fret range. Correct those notes or choose standard staff before exporting. The viewer wraps measures into rows and pages through long scores. Playback and MusicXML use the entire edited score.
-
-The result opens in **Print layout**. Enter the piece title and composer, choose US Letter or A4, then select **Print / Save PDF** to print the complete score. The printout contains only the music, title, composer, and page numbers. Choose **Edit notes** to make corrections, then return to the engraved layout. The print view loads the pinned [Verovio engraving engine](https://www.verovio.org/) on demand and requires an internet connection on its first load. Audio and score processing stay in the browser. The editor, playback, and MusicXML export work without the engraving engine.
+- **Multi-track projects:** Organize multiple tracks under one shared project heading (title, composer, tempo, time signature, and key signature). Each track has its own notation mode (treble/bass staff, 6-string guitar TAB, or 4-string bass TAB), playback instrument timbre (piano, acoustic guitar, electric bass, strings, flute, or synth), transposition, mute/solo, and volume.
+- **Full note & score editing:** Switch between **Select / Drag**, **Add note**, and **Erase** modes. Click anywhere on the staff or TAB to place notes, drag vertically to adjust pitch (or string/fret in TAB), shift notes earlier or later by beat/grid, change note durations (16th through whole, including dotted values), add dynamics (`pp`–`ff`) and articulations (staccato, accent, tenuto), add blank measures, and use **Undo / Redo** (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`).
+- **Retroactive speed & rhythm changes:** Adjust Tempo (BPM) at any time after transcription, change playback speed (`50%`–`150%`), scale an entire track's rhythm with one-click **Half-time (×2)** or **Double-time (÷2)**, snap notes to the active grid, or **Re-quantize** from the original recording at a new BPM.
+- **Score playback & A/B comparison:** Hear all unmuted/soloed tracks together with optional metronome click and play-from-selected-note. When a track has a recording or imported audio file, use **Play original** or **Compare (Orig + Score)** (original panned left, synthesized score panned right) to spot pitch or timing differences immediately.
+- **Engraved print & MusicXML export:** Open **Print layout** to engrave either the active track or the full multi-track project via the pinned [Verovio engraving engine](https://www.verovio.org/) on US Letter or A4, or download `.musicxml` for MuseScore, Dorico, Finale, or Sibelius.
 
 ## Edit and check
 
-Use Node.js to run `node check.mjs` and `node build.mjs`. The build regenerates `index.html` from `page.html` and the JavaScript modules, with no package installation. Edit the source files and commit the regenerated `index.html` alongside them. `node build.mjs path/to/output.html` writes a copy to another location.
-
-## Integrate into St. Cecilia
-
-Start with a linked page served over HTTPS. The standalone build can be deployed as a static page. For a shared implementation inside the tuner, point `engine.mjs` at the site's shared `pitch.mjs`. The copy here comes from the web tuner's pitch detector. Keep transcription and its exports usable without background uploads. If the tuner and transcription share one screen later, release the tuner microphone before starting a recording and release recording tracks on exit.
-
-Before adding it to the main site, test recorded clips from iPhone Safari and desktop browsers, including bass, voice, repeated notes, microphone denial, and playback. Open the MusicXML output in a notation editor and verify the key, meter, ties, and fret/string numbers. The estimates work best with a steady beat and clear accents. Chords, multiple voices, and mixed meter are outside the current prototype.
+Use Node.js to run `node check.mjs` and `node build.mjs`. The build regenerates `index.html` from `page.html` and the JavaScript modules (`pitch.mjs`, `arrangement.mjs`, `engine.mjs`, `composer.mjs`, `engraving.mjs`, `browser.mjs`), with no package installation. Edit the source files and commit the regenerated `index.html` alongside them.

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
-import { detectMelody, musicXML, recordingLimit, scoreMelody, writtenPitch } from './engine.mjs';
+import { detectMelody, multiPartMusicXML, musicXML, recordingLimit, scoreFromEvents, scoreMelody, writtenPitch } from './engine.mjs';
 import { diatonicMidi, estimateKey, estimateRhythm, keyChoices, tabPosition, tabTunings } from './arrangement.mjs';
+import {
+  createProject, createTrack, deleteEvent, deserializeWorkspace, duplicateEvent,
+  eventsFromDetected, insertEvent, insertTriplet, quantizeEvents, scaleEventsRhythm,
+  serializeWorkspace, shiftEvent, studioDivisions, transposeEvents, updateEvent
+} from './composer.mjs';
 
 function melody(rate, events, duration = 4, noise = 0) {
   let seed = 312844;
@@ -94,6 +99,88 @@ assert.match(musicXML(tabScore), /<technical><string>2<\/string><fret>5<\/fret><
 assert.match(musicXML(scoreMelody(bass, { format: 'bass' })), /<staff-lines>4<\/staff-lines>/);
 assert.throws(() => musicXML(scoreMelody(bass, { format: 'guitar' })), /outside the TAB range/);
 
+// --- Composing Studio, Sharps/Flats, Triplets & Multi-Track Project Tests ---
+let evs = eventsFromDetected([{ midi: 60, start: 0, end: 0.5 }, { midi: 64, start: 0.5, end: 1.0 }], { bpm: 120, grid: 6, origin: 0, divisions: studioDivisions });
+assert.equal(evs.length, 2);
+assert.deepEqual(evs.map(e => [e.midi, e.start, e.length]), [[60, 0, 12], [64, 12, 12]]);
+
+// Explicit sharp/flat/natural spelling
+assert.deepEqual(writtenPitch(66, null, 'sharp'), { step: 'F', alter: 1, octave: 4 });
+assert.deepEqual(writtenPitch(66, null, 'flat'), { step: 'G', alter: -1, octave: 4 });
+assert.deepEqual(writtenPitch(71, fMajor, 'natural'), { step: 'B', alter: 0, octave: 4 });
+
+// Insert, update, shift, duplicate, delete
+const ins = insertEvent(evs, { midi: 66, start: 24, length: 12, accidental: 'flat', dynamic: 'f', articulation: 'staccato' });
+evs = ins.events;
+assert.equal(evs.length, 3);
+evs = updateEvent(evs, ins.created.id, { midi: 66, length: 24, accidental: 'flat' });
+assert.equal(evs[2].accidental, 'flat');
+evs = shiftEvent(evs, ins.created.id, 12);
+assert.equal(evs[2].start, 36);
+const dup = duplicateEvent(evs, ins.created.id);
+assert.equal(dup.events.length, 4);
+evs = deleteEvent(dup.events, dup.created.id);
+assert.equal(evs.length, 3);
+
+// Triplets (eighth triplets = 4, quarter triplets = 8 in divisions = 12)
+const trip = insertTriplet([], { midi: 60, start: 0, unitLength: 4 });
+assert.equal(trip.events.length, 3);
+assert.deepEqual(trip.events.map(e => [e.start, e.length]), [[0, 4], [4, 4], [8, 4]]);
+const tripWithQ = insertTriplet(trip.events, { midi: 65, start: 24, unitLength: 8, accidental: 'sharp' });
+const tripScore = scoreFromEvents(tripWithQ.events, { bpm: 120, beats: 4, divisions: studioDivisions });
+assert.equal(tripScore.measures.length, 1);
+assert.equal(tripScore.measures[0].reduce((sum, n) => sum + n.size, 0), 48);
+const tripXML = musicXML(tripScore, { includeIds: true });
+assert.match(tripXML, /<divisions>12<\/divisions>/);
+assert.match(tripXML, /<time-modification><actual-notes>3<\/actual-notes><normal-notes>2<\/normal-notes><\/time-modification>/);
+assert.match(tripXML, /<tuplet type="start" bracket="yes"\/>/);
+assert.match(tripXML, /<tuplet type="stop"\/>/);
+assert.match(tripXML, /id="cn_p0_e/);
+
+// Explicit sharp, flat, natural accidental tags in MusicXML
+const accScore = scoreFromEvents([
+  { id: 'a1', midi: 66, start: 0, length: 12, accidental: 'sharp' },
+  { id: 'a2', midi: 66, start: 12, length: 12, accidental: 'flat' },
+  { id: 'a3', midi: 71, start: 24, length: 12, accidental: 'natural' }
+], { bpm: 100, beats: 4, keyId: fMajor.id, divisions: studioDivisions });
+const accXML = musicXML(accScore);
+assert.match(accXML, /<accidental>sharp<\/accidental>/);
+assert.match(accXML, /<accidental>flat<\/accidental>/);
+assert.match(accXML, /<accidental>natural<\/accidental>/);
+
+// Retroactive half-time / double-time & quantize & transpose
+const halfTime = scaleEventsRhythm(evs, 2);
+assert.deepEqual(halfTime.map(e => [e.start, e.length]), [[0, 24], [24, 24], [72, 48]]);
+const doubleTime = scaleEventsRhythm(halfTime, 0.5);
+assert.deepEqual(doubleTime.map(e => [e.start, e.length]), [[0, 12], [12, 12], [36, 24]]);
+const quantized = quantizeEvents([{ id: 'a', midi: 60, start: 2, length: 10 }], 12);
+assert.deepEqual(quantized.map(e => [e.start, e.length]), [[0, 12]]);
+assert.equal(transposeEvents(quantized, 5)[0].midi, 65);
+
+// Multi-track project + multi-part MusicXML + v2->v3 migration
+const leadTrack = createTrack({ name: 'Lead Melody', events: evs, minMeasures: 2 });
+const bassTrack = createTrack({ name: 'Bass Line', format: 'bass', instrument: 'bass', events: [{ id: 'b1', midi: 36, start: 0, length: 24, dynamic: 'mf', articulation: 'accent' }], minMeasures: 1 });
+const project = createProject({ title: 'St. Cecilia Suite', composer: 'Evan', bpm: 112, tempoAuto: false, beats: 4, tracks: [leadTrack, bassTrack] });
+
+const leadScore = scoreFromEvents(leadTrack.events, { bpm: project.bpm, beats: project.beats, minMeasures: leadTrack.minMeasures, divisions: studioDivisions });
+const bassScore = scoreFromEvents(bassTrack.events, { bpm: project.bpm, beats: project.beats, format: bassTrack.format, minMeasures: bassTrack.minMeasures, divisions: studioDivisions });
+const multiXML = multiPartMusicXML([{ name: leadTrack.name, score: leadScore }, { name: bassTrack.name, score: bassScore }], { title: project.title, composer: project.composer });
+assert.match(multiXML, /<score-part id="P1"><part-name>Lead Melody<\/part-name><\/score-part>/);
+assert.match(multiXML, /<score-part id="P2"><part-name>Bass Line<\/part-name><\/score-part>/);
+assert.match(multiXML, /<dynamics><f\/><\/dynamics>/);
+assert.match(multiXML, /<articulations><staccato\/><\/articulations>/);
+assert.match(multiXML, /<articulations><accent\/><\/articulations>/);
+assert.match(multiXML, /<per-minute>112<\/per-minute>/);
+
+const serialized = serializeWorkspace({ projects: [project], activeProjectId: project.id });
+const restored = deserializeWorkspace(serialized);
+assert.equal(restored.projects[0].tracks.length, 2);
+
+const migrated = deserializeWorkspace({ version: 2, activeProjectId: 'p1', projects: [{ id: 'p1', title: 'Old', grid: 2, tracks: [{ id: 't1', events: [{ id: 'e1', midi: 60, start: 4, length: 4 }] }] }] });
+assert.equal(migrated.projects[0].grid, 6);
+assert.equal(migrated.projects[0].tracks[0].events[0].start, 12);
+assert.equal(migrated.projects[0].tracks[0].events[0].length, 12);
+
 const longPhrase = Array.from({ length: 600 }, (_, i) => [60 + i % 6, i * .5 + .03, .37, i % 3 === 0 ? 1 : .4]);
 const longNotes = await detectMelody(melody(8000, longPhrase, recordingLimit), 8000);
 assert.deepEqual(longNotes.map(note => note.midi), longPhrase.map(([midi]) => midi));
@@ -101,4 +188,4 @@ assert.deepEqual(estimateRhythm(longNotes), { bpm: 120, beats: 3 });
 const longScore = scoreMelody(longNotes, { bpm: 120 });
 assert.equal(longScore.measures.length, 150);
 assert.ok(longScore.events.at(-1).time > 299);
-console.log('Transcription, five-minute audio, tempo/meter, key spelling, tablature, ties and MusicXML passed.');
+console.log('Transcription, five-minute audio, tempo/meter, key spelling, tablature, ties, accidentals, triplets, multi-track projects and MusicXML passed.');
