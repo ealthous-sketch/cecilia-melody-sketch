@@ -95,13 +95,12 @@ export function buildMeasures(events, beats, minMeasures = 0, divisions = 4) {
   const measures = [];
   let cursor = 0;
 
-  function append(event, length) {
-    const total = length;
+  function append(sounding, length) {
     while (length > 0) {
       const measure = Math.floor(cursor / measureSize);
       const offset = cursor % measureSize;
       const room = measureSize - offset;
-      const measureRest = event === null && offset === 0 && length >= measureSize;
+      const measureRest = !sounding.length && offset === 0 && length >= measureSize;
       const beatOffset = offset % divisions;
       const middleBar = beats === 4 && offset > 0 && offset < halfBar && offset + length > halfBar;
 
@@ -124,32 +123,41 @@ export function buildMeasures(events, beats, minMeasures = 0, divisions = 4) {
 
       const [size, type, dots, tuplet] = chosen;
       if (!measures[measure]) measures[measure] = [];
-      measures[measure].push({
+      for (const [index, event] of (sounding.length ? sounding : [null]).entries()) {
+        const attack = event?.start === cursor;
+        measures[measure].push({
         id: event?.id ?? null,
         midi: event?.midi ?? null,
         sourceIndex: event?.sourceIndex,
         tab: event?.tab ?? null,
         accidental: event?.accidental ?? '',
-        dynamic: event !== null && length === total ? (event.dynamic ?? '') : '',
-        articulation: event !== null && length === total ? (event.articulation ?? '') : '',
+        dynamic: attack ? (event.dynamic ?? '') : '',
+        articulation: attack ? (event.articulation ?? '') : '',
         tick: cursor,
+        chord: index > 0,
         size, type, dots,
         tuplet: tuplet ? 3 : 0,
         measureRest,
-        tieStop: event !== null && length < total,
-        tieStart: event !== null && length > size
-      });
+        tieStop: event !== null && cursor > event.start,
+        tieStart: event !== null && cursor + size < event.start + event.length
+        });
+      }
       length -= size;
       cursor += size;
     }
   }
 
-  for (const event of events) {
-    if (event.start > cursor) append(null, event.start - cursor);
-    append(event, event.length);
+  let next = 0;
+  let sounding = [];
+  while (next < events.length || sounding.length) {
+    sounding = sounding.filter(note => note.start + note.length > cursor);
+    while (events[next]?.start === cursor) sounding.push(events[next++]);
+    const end = Math.min(events[next]?.start ?? Infinity, ...sounding.map(note => note.start + note.length));
+    if (!Number.isFinite(end)) break;
+    append(sounding, end - cursor);
   }
-  if (cursor % measureSize) append(null, measureSize - cursor % measureSize);
-  while (measures.length < minMeasures) append(null, measureSize);
+  if (cursor % measureSize) append([], measureSize - cursor % measureSize);
+  while (measures.length < minMeasures) append([], measureSize);
   return measures;
 }
 
@@ -165,13 +173,14 @@ export function scoreFromEvents(rawEvents, { bpm = 100, transpose = 0, clef = 'a
     .slice()
     .sort((a, b) => a.start - b.start || String(a.id ?? '').localeCompare(String(b.id ?? '')));
   const events = [];
-  let next = 0;
   let previousPosition = null;
+  const stringEnds = new Map();
   for (let i = 0; i < ordered.length; i++) {
     const item = ordered[i];
-    const start = Math.max(next, item.start);
+    const start = item.start;
     const midi = Math.min(127, Math.max(0, item.midi + transpose));
-    const tab = tuning ? tabPosition(midi, tuning, previousPosition, item.string) : null;
+    for (const [string, end] of stringEnds) if (end <= start) stringEnds.delete(string);
+    const tab = tuning ? tabPosition(midi, tuning, previousPosition, item.string, stringEnds) : null;
     events.push({
       id: item.id ?? i + 1,
       midi,
@@ -185,8 +194,10 @@ export function scoreFromEvents(rawEvents, { bpm = 100, transpose = 0, clef = 'a
       articulation: item.articulation ?? '',
       tab
     });
-    if (tab) previousPosition = tab;
-    next = start + item.length;
+    if (tab) {
+      previousPosition = tab;
+      stringEnds.set(tab.string, start + item.length);
+    }
   }
   const selectedClef = clef === 'auto' ? (events.length && events.reduce((total, note) => total + note.midi, 0) < events.length * 55 ? 'F' : 'G') : clef;
   const measures = buildMeasures(events, beats, minMeasures, divisions);
@@ -286,10 +297,13 @@ function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds =
   return score.measures.map((notes, index) => {
     const tempo = includeTempo ? `<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>` : '';
     const setup = index ? '' : `<attributes><divisions>${divisions}</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes>${tempo}`;
-    const beams = beamMarkup(notes, divisions);
-    const tuplets = tupletFlags(notes);
+    const anchors = notes.filter(note => !note.chord);
+    const beams = beamMarkup(anchors, divisions);
+    const tuplets = tupletFlags(anchors);
+    let anchor = -1;
     const measureAccidentals = new Map();
-    const contents = notes.map((note, i) => {
+    const contents = notes.map(note => {
+      if (!note.chord) anchor++;
       const dynamicDir = note.dynamic ? `<direction placement="below"><direction-type><dynamics><${note.dynamic}/></dynamics></direction-type></direction>\n` : '';
       let accidentalTag = '';
       const pitch = note.midi === null ? (note.measureRest ? '<rest measure="yes"/>' : '<rest/>') : (() => {
@@ -307,7 +321,7 @@ function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds =
       const ties = [note.tieStop ? 'stop' : '', note.tieStart ? 'start' : ''].filter(Boolean);
       const technical = note.tab ? `<technical><string>${note.tab.string}</string><fret>${note.tab.fret}</fret></technical>` : '';
       const artic = note.articulation ? `<articulations><${note.articulation}/></articulations>` : '';
-      const tupletNotation = tuplets[i] === 'start' ? '<tuplet type="start" bracket="yes"/>' : tuplets[i] === 'stop' ? '<tuplet type="stop"/>' : '';
+      const tupletNotation = note.chord ? '' : tuplets[anchor] === 'start' ? '<tuplet type="start" bracket="yes"/>' : tuplets[anchor] === 'stop' ? '<tuplet type="stop"/>' : '';
       const notation = ties.map(type => `<tied type="${type}"/>`).join('') + tupletNotation + technical + artic;
       const type = note.measureRest ? '' : `<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}`;
       const timeMod = note.tuplet ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : '';
@@ -318,7 +332,7 @@ function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds =
         segCounts.set(keyId, seg + 1);
         idAttr = ` id="cn_p${partIndex}_e${xmlSafeId(keyId)}_s${seg}"`;
       }
-      return `${dynamicDir}<note${idAttr}>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${accidentalTag}${timeMod}${beams[i]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
+      return `${dynamicDir}<note${idAttr}>${note.chord ? '<chord/>' : ''}${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${accidentalTag}${timeMod}${note.chord ? '' : beams[anchor]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
     }).join('\n');
     const finish = index === score.measures.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
     return `<measure number="${index + 1}">${setup}\n${contents}\n${finish}</measure>`;

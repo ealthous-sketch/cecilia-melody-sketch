@@ -128,13 +128,13 @@ export function estimateRhythm(notes) {
 export const tabTunings = { guitar: [64, 59, 55, 50, 45, 40], bass: [43, 38, 33, 28] };
 export const maxFret = 24;
 
-export function tabPosition(midi, tuning, previous, preferredString) {
+export function tabPosition(midi, tuning, previous, preferredString, occupied = null) {
   let best = null;
   let bestCost = Infinity;
   tuning.forEach((open, index) => {
     const fret = midi - open;
     const string = index + 1;
-    if (fret < 0 || fret > maxFret) return;
+    if (fret < 0 || fret > maxFret || occupied?.has(string)) return;
     const cost = string === preferredString ? -1 : fret * 0.45 + (previous ? Math.abs(previous.fret - fret) + Math.abs(previous.string - string) * 0.7 : 0);
     if (cost < bestCost) { bestCost = cost; best = { string, fret }; }
   });

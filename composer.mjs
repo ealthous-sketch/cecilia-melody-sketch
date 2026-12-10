@@ -68,7 +68,8 @@ export function createTrack(overrides = {}) {
     events: Array.isArray(overrides.events) ? overrides.events.map(cloneEvent) : [],
     detectedNotes: Array.isArray(overrides.detectedNotes) ? overrides.detectedNotes.map(n => ({ ...n })) : [],
     origin: Number.isFinite(overrides.origin) ? overrides.origin : 0,
-    rhythm: overrides.rhythm ? { ...overrides.rhythm } : {}
+    rhythm: overrides.rhythm ? { ...overrides.rhythm } : {},
+    analysisMode: overrides.analysisMode === 'chords' ? 'chords' : 'melody'
   };
 }
 
@@ -104,8 +105,8 @@ export function cloneEvent(event) {
     length: Math.max(1, Math.round(event.length)),
     string: event.string ?? null,
     accidental: ['sharp', 'flat', 'natural'].includes(event.accidental) ? event.accidental : '',
-    dynamic: event.dynamic ?? '',
-    articulation: event.articulation ?? ''
+    dynamic: dynamicChoices.some(choice => choice.id === event.dynamic) ? event.dynamic : '',
+    articulation: articulationChoices.some(choice => choice.id === event.articulation) ? event.articulation : ''
   };
 }
 
@@ -115,28 +116,32 @@ export function normalizeEvents(events) {
     .map(cloneEvent)
     .sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
   const clean = [];
+  const byPitch = new Map();
   for (const ev of sorted) {
-    const prev = clean.at(-1);
+    const key = `${ev.midi}:${ev.string ?? ''}`;
+    const previousIndex = byPitch.get(key);
+    const prev = clean[previousIndex];
     if (prev && prev.start + prev.length > ev.start) {
       if (prev.start === ev.start) {
-        clean[clean.length - 1] = ev;
+        clean[previousIndex] = ev;
         continue;
       }
       prev.length = Math.max(1, ev.start - prev.start);
     }
+    byPitch.set(key, clean.length);
     clean.push(ev);
   }
   return clean;
 }
 
-export function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[0]?.start ?? 0, divisions = studioDivisions } = {}) {
+export function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[0]?.start ?? 0, divisions = studioDivisions, polyphonic = false } = {}) {
   const quantum = 60 / bpm / (divisions / grid);
   const tick = time => Math.max(0, Math.round((time - origin) / quantum) * grid);
   const events = [];
   let next = 0;
   for (const note of notes) {
     if (!Number.isInteger(note.midi) || !Number.isFinite(note.start) || !Number.isFinite(note.end) || note.end <= note.start) continue;
-    const start = Math.max(next, tick(note.start));
+    const start = polyphonic ? tick(note.start) : Math.max(next, tick(note.start));
     const end = Math.max(start + grid, tick(note.end));
     events.push({
       id: makeId('ev'),
@@ -150,11 +155,12 @@ export function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[
     });
     next = end;
   }
-  return events;
+  return normalizeEvents(events);
 }
 
-export function insertEvent(events, { midi, start, length = 12, string = null, accidental = '', dynamic = '', articulation = '' }) {
+export function insertEvent(events, { midi, start, length = 12, string = null, accidental = '', dynamic = '', articulation = '' }, { overlap = false } = {}) {
   const created = cloneEvent({ id: makeId('ev'), midi, start, length, string, accidental, dynamic, articulation });
+  if (overlap) return { events: normalizeEvents([...events, created]), created };
   const end = created.start + created.length;
   const adjusted = [];
   for (const raw of events) {
@@ -209,10 +215,7 @@ export function deleteEvent(events, id) {
 export function shiftEvent(events, id, deltaTicks) {
   const target = events.find(ev => ev.id === id);
   if (!target) return events.map(cloneEvent);
-  const newStart = Math.max(0, target.start + deltaTicks);
-  const without = events.filter(ev => ev.id !== id);
-  const { events: updated } = insertEvent(without, { ...target, start: newStart });
-  return updated.map(ev => (ev.start === newStart && ev.midi === target.midi && ev.length === target.length ? { ...ev, id: target.id } : ev));
+  return updateEvent(events, id, { start: Math.max(0, target.start + deltaTicks) });
 }
 
 export function duplicateEvent(events, id) {
@@ -226,35 +229,31 @@ export function duplicateEvent(events, id) {
     accidental: target.accidental,
     dynamic: target.dynamic,
     articulation: target.articulation
-  });
+  }, { overlap: true });
 }
 
 export function scaleEventsRhythm(events, factor) {
   if (!Number.isFinite(factor) || factor <= 0) return events.map(cloneEvent);
   const scaled = [];
-  let next = 0;
   const ordered = events.map(cloneEvent).sort((a, b) => a.start - b.start);
   for (const ev of ordered) {
-    const start = Math.max(next, Math.round(ev.start * factor));
+    const start = Math.round(ev.start * factor);
     const length = Math.max(2, Math.round(ev.length * factor));
     scaled.push({ ...ev, start, length });
-    next = start + length;
   }
-  return scaled;
+  return normalizeEvents(scaled);
 }
 
 export function quantizeEvents(events, grid) {
   if (![2, 3, 4, 6, 8, 12].includes(grid)) return events.map(cloneEvent);
   const quantized = [];
-  let next = 0;
   const ordered = events.map(cloneEvent).sort((a, b) => a.start - b.start);
   for (const ev of ordered) {
-    const start = Math.max(next, Math.round(ev.start / grid) * grid);
+    const start = Math.round(ev.start / grid) * grid;
     const length = Math.max(grid, Math.round(ev.length / grid) * grid);
     quantized.push({ ...ev, start, length });
-    next = start + length;
   }
-  return quantized;
+  return normalizeEvents(quantized);
 }
 
 export function transposeEvents(events, semitones) {
@@ -283,7 +282,8 @@ export function serializeWorkspace(state) {
         events: track.events,
         detectedNotes: track.detectedNotes,
         origin: track.origin,
-        rhythm: track.rhythm
+        rhythm: track.rhythm,
+        analysisMode: track.analysisMode
       }))
     }))
   }, null, 2);

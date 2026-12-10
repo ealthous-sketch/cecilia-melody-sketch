@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>St. Cecilia Melody Sketch</title>
+<title>St. Cecilia Composer</title>
+<meta name="theme-color" content="#151d19">
 <style id="paper-rule">@page { size: Letter portrait; margin: 0; }</style>
 <style>
   :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --accent-ink:#263219; --panel:#252c21; --panel-deep:#1d251b; --line:#424d39; --danger:#ffad94; font: 15px/1.45 'Aptos',system-ui,sans-serif; }
@@ -11,6 +12,18 @@
   body { margin:0; color:var(--ink); background:radial-gradient(ellipse at top left,#313a25,transparent 65%) #151b14; min-height:100vh; }
   main { max-width:1180px; margin:auto; padding:clamp(16px,4vw,42px); }
   header { margin:8px 0 22px; }
+  .masthead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px 24px; }
+  .masthead a { color:var(--muted); text-underline-offset:.24em; }
+  .workspace-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .workspace-tools button { min-height:44px; }
+  .workspace-section > summary { margin:0; padding:2px 0; }
+  .workspace-section[open] > summary { margin-bottom:14px; }
+  .quick-entry { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:12px 0; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--panel-deep); }
+  .quick-entry button { padding:7px 10px; min-width:40px; }
+  .quick-entry select,.capture-mode select { padding:7px 8px; background:var(--panel-deep); border:1px solid #526047; border-radius:8px; color:var(--ink); font:inherit; }
+  #entry-position { color:var(--muted); margin-inline-start:auto; }
+  #result { scroll-margin-top:14px; }
+  #paper-preview { scroll-margin-top:14px; }
   .brand { color:var(--accent); font-weight:700; letter-spacing:.02em; }
   h1,h2,h3 { font-family:Georgia,serif; font-weight:normal; line-height:1.1; margin:.15em 0 .35em; }
   h1 { font-size:clamp(2.4rem,6vw,4.2rem); letter-spacing:-.055em; }
@@ -97,13 +110,12 @@
 </head>
 <body>
 <main>
-  <header>
-    <p class="brand">St. Cecilia</p>
-    <h1>Melody Sketch Studio</h1>
-    <p class="muted">Transcribe recordings or compose directly on engraved sheet music across multi-track projects, and compare score playback against your recording.</p>
+  <header class="masthead">
+    <div><a id="back-to-tuner" href="https://stceciliatuner.com/">St. Cecilia Tuner</a><h1>St. Cecilia Composer</h1></div>
+    <nav class="workspace-tools" aria-label="Composer workspace"><button class="primary" id="open-write">Write notes</button><button id="open-capture" aria-controls="capture-panel" aria-expanded="false">Record or import</button></nav>
   </header>
 
-  <section class="panel" aria-label="Project heading and settings">
+  <details class="panel workspace-section" id="project-panel"><summary>Project settings</summary>
     <div class="panel-head">
       <div class="project-bar">
         <select id="project-select" aria-label="Active project"></select>
@@ -135,12 +147,11 @@
       </label>
     </div>
     <p class="muted" id="estimates" aria-live="polite"></p>
-  </section>
+  </details>
 
-  <section class="panel" aria-label="Project tracks">
+  <details class="panel workspace-section" id="tracks-panel"><summary>Tracks</summary>
     <div class="panel-head">
       <div>
-        <h2>Tracks</h2>
         <p class="muted" id="tracks-summary">Click a track to edit or record into it. All unmuted tracks play and engrave together.</p>
       </div>
       <div class="actions">
@@ -148,29 +159,31 @@
       </div>
     </div>
     <div class="track-list" id="track-list"></div>
-  </section>
+  </details>
 
-  <section class="panel" aria-label="Audio input for active track">
+  <section class="panel" id="capture-panel" aria-label="Audio input for active track" hidden>
     <div class="panel-head">
       <div>
         <h3 id="capture-heading">Record or import audio into active track</h3>
-        <p class="muted" id="status" role="status">Record or choose an audio file, or switch to Add note below to write directly on the engraved score.</p>
+        <p class="muted" id="status" role="status">Record or choose an audio file. Transcription replaces the active track’s notes.</p>
       </div>
       <div class="actions">
-        <button class="primary" id="record">Record melody</button>
+        <label class="toggle capture-mode">Listen for <select id="listen-mode"><option value="melody">Single notes</option><option value="chords">Chords</option></select></label>
+        <button class="primary" id="record">Record audio</button>
         <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
         <button id="demo">Try example</button>
         <button id="retranscribe" hidden>Re-quantize recording</button>
         <button class="danger-btn" id="clear-track">Clear track</button>
       </div>
     </div>
+    <p id="chords-hint" class="muted" hidden>Use one clear instrument. Chord mode estimates up to four simultaneous pitches.</p>
     <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
   </section>
 
   <section class="panel" id="result" aria-labelledby="result-title">
     <div class="panel-head">
       <div>
-        <h2 id="result-title">Engraved Score &amp; Playback</h2>
+        <h2 id="result-title" tabindex="-1">Score</h2>
         <p class="muted" id="note-count"></p>
       </div>
       <div class="actions">
@@ -196,11 +209,16 @@
       <label class="toggle"><input type="checkbox" id="play-from-selected"> From selected note</label>
     </div>
 
+    <div class="quick-entry" aria-label="Step entry" id="quick-entry">
+      <label class="toggle">Octave <select id="entry-octave"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+      <div class="tool-group" id="entry-notes" aria-label="Insert note with A through G. Hold Shift to add to the selected chord."></div>
+      <button class="sm" id="entry-rest">Rest</button>
+      <span id="entry-position" role="status"></span>
+    </div>
     <div class="toolbar" aria-label="Composing tools">
       <div class="tool-group">
-        <span class="tool-label">Mode:</span>
-        <button class="sm toggle-btn" id="tool-select" aria-pressed="true">Select / Drag</button>
-        <button class="sm toggle-btn" id="tool-add" aria-pressed="false">Add note</button>
+        <button class="sm toggle-btn" id="tool-select" aria-pressed="true">Edit notes</button>
+        <button class="sm toggle-btn" id="tool-add" aria-pressed="false">Place note on staff</button>
         <button class="sm toggle-btn" id="tool-erase" aria-pressed="false">Erase</button>
       </div>
       <div class="tool-group" id="accidental-palette" aria-label="Accidental">

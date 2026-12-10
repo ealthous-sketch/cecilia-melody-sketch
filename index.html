@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>St. Cecilia Melody Sketch</title>
+<title>St. Cecilia Composer</title>
+<meta name="theme-color" content="#151d19">
 <style id="paper-rule">@page { size: Letter portrait; margin: 0; }</style>
 <style>
   :root { color-scheme: dark; --ink:#fff8e8; --muted:#bbbdab; --accent:#d9f579; --accent-ink:#263219; --panel:#252c21; --panel-deep:#1d251b; --line:#424d39; --danger:#ffad94; font: 15px/1.45 'Aptos',system-ui,sans-serif; }
@@ -11,6 +12,18 @@
   body { margin:0; color:var(--ink); background:radial-gradient(ellipse at top left,#313a25,transparent 65%) #151b14; min-height:100vh; }
   main { max-width:1180px; margin:auto; padding:clamp(16px,4vw,42px); }
   header { margin:8px 0 22px; }
+  .masthead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px 24px; }
+  .masthead a { color:var(--muted); text-underline-offset:.24em; }
+  .workspace-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .workspace-tools button { min-height:44px; }
+  .workspace-section > summary { margin:0; padding:2px 0; }
+  .workspace-section[open] > summary { margin-bottom:14px; }
+  .quick-entry { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:12px 0; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--panel-deep); }
+  .quick-entry button { padding:7px 10px; min-width:40px; }
+  .quick-entry select,.capture-mode select { padding:7px 8px; background:var(--panel-deep); border:1px solid #526047; border-radius:8px; color:var(--ink); font:inherit; }
+  #entry-position { color:var(--muted); margin-inline-start:auto; }
+  #result { scroll-margin-top:14px; }
+  #paper-preview { scroll-margin-top:14px; }
   .brand { color:var(--accent); font-weight:700; letter-spacing:.02em; }
   h1,h2,h3 { font-family:Georgia,serif; font-weight:normal; line-height:1.1; margin:.15em 0 .35em; }
   h1 { font-size:clamp(2.4rem,6vw,4.2rem); letter-spacing:-.055em; }
@@ -97,13 +110,12 @@
 </head>
 <body>
 <main>
-  <header>
-    <p class="brand">St. Cecilia</p>
-    <h1>Melody Sketch Studio</h1>
-    <p class="muted">Transcribe recordings or compose directly on engraved sheet music across multi-track projects, and compare score playback against your recording.</p>
+  <header class="masthead">
+    <div><a id="back-to-tuner" href="https://stceciliatuner.com/">St. Cecilia Tuner</a><h1>St. Cecilia Composer</h1></div>
+    <nav class="workspace-tools" aria-label="Composer workspace"><button class="primary" id="open-write">Write notes</button><button id="open-capture" aria-controls="capture-panel" aria-expanded="false">Record or import</button></nav>
   </header>
 
-  <section class="panel" aria-label="Project heading and settings">
+  <details class="panel workspace-section" id="project-panel"><summary>Project settings</summary>
     <div class="panel-head">
       <div class="project-bar">
         <select id="project-select" aria-label="Active project"></select>
@@ -135,12 +147,11 @@
       </label>
     </div>
     <p class="muted" id="estimates" aria-live="polite"></p>
-  </section>
+  </details>
 
-  <section class="panel" aria-label="Project tracks">
+  <details class="panel workspace-section" id="tracks-panel"><summary>Tracks</summary>
     <div class="panel-head">
       <div>
-        <h2>Tracks</h2>
         <p class="muted" id="tracks-summary">Click a track to edit or record into it. All unmuted tracks play and engrave together.</p>
       </div>
       <div class="actions">
@@ -148,29 +159,31 @@
       </div>
     </div>
     <div class="track-list" id="track-list"></div>
-  </section>
+  </details>
 
-  <section class="panel" aria-label="Audio input for active track">
+  <section class="panel" id="capture-panel" aria-label="Audio input for active track" hidden>
     <div class="panel-head">
       <div>
         <h3 id="capture-heading">Record or import audio into active track</h3>
-        <p class="muted" id="status" role="status">Record or choose an audio file, or switch to Add note below to write directly on the engraved score.</p>
+        <p class="muted" id="status" role="status">Record or choose an audio file. Transcription replaces the active track’s notes.</p>
       </div>
       <div class="actions">
-        <button class="primary" id="record">Record melody</button>
+        <label class="toggle capture-mode">Listen for <select id="listen-mode"><option value="melody">Single notes</option><option value="chords">Chords</option></select></label>
+        <button class="primary" id="record">Record audio</button>
         <label class="file-label">Choose audio <input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a" aria-label="Choose audio file"></label>
         <button id="demo">Try example</button>
         <button id="retranscribe" hidden>Re-quantize recording</button>
         <button class="danger-btn" id="clear-track">Clear track</button>
       </div>
     </div>
+    <p id="chords-hint" class="muted" hidden>Use one clear instrument. Chord mode estimates up to four simultaneous pitches.</p>
     <progress id="progress" max="1" aria-label="Transcription progress" hidden></progress>
   </section>
 
   <section class="panel" id="result" aria-labelledby="result-title">
     <div class="panel-head">
       <div>
-        <h2 id="result-title">Engraved Score &amp; Playback</h2>
+        <h2 id="result-title" tabindex="-1">Score</h2>
         <p class="muted" id="note-count"></p>
       </div>
       <div class="actions">
@@ -196,11 +209,16 @@
       <label class="toggle"><input type="checkbox" id="play-from-selected"> From selected note</label>
     </div>
 
+    <div class="quick-entry" aria-label="Step entry" id="quick-entry">
+      <label class="toggle">Octave <select id="entry-octave"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+      <div class="tool-group" id="entry-notes" aria-label="Insert note with A through G. Hold Shift to add to the selected chord."></div>
+      <button class="sm" id="entry-rest">Rest</button>
+      <span id="entry-position" role="status"></span>
+    </div>
     <div class="toolbar" aria-label="Composing tools">
       <div class="tool-group">
-        <span class="tool-label">Mode:</span>
-        <button class="sm toggle-btn" id="tool-select" aria-pressed="true">Select / Drag</button>
-        <button class="sm toggle-btn" id="tool-add" aria-pressed="false">Add note</button>
+        <button class="sm toggle-btn" id="tool-select" aria-pressed="true">Edit notes</button>
+        <button class="sm toggle-btn" id="tool-add" aria-pressed="false">Place note on staff</button>
         <button class="sm toggle-btn" id="tool-erase" aria-pressed="false">Erase</button>
       </div>
       <div class="tool-group" id="accidental-palette" aria-label="Accidental">
@@ -641,13 +659,13 @@ function estimateRhythm(notes) {
 const tabTunings = { guitar: [64, 59, 55, 50, 45, 40], bass: [43, 38, 33, 28] };
 const maxFret = 24;
 
-function tabPosition(midi, tuning, previous, preferredString) {
+function tabPosition(midi, tuning, previous, preferredString, occupied = null) {
   let best = null;
   let bestCost = Infinity;
   tuning.forEach((open, index) => {
     const fret = midi - open;
     const string = index + 1;
-    if (fret < 0 || fret > maxFret) return;
+    if (fret < 0 || fret > maxFret || occupied?.has(string)) return;
     const cost = string === preferredString ? -1 : fret * 0.45 + (previous ? Math.abs(previous.fret - fret) + Math.abs(previous.string - string) * 0.7 : 0);
     if (cost < bestCost) { bestCost = cost; best = { string, fret }; }
   });
@@ -749,13 +767,12 @@ function buildMeasures(events, beats, minMeasures = 0, divisions = 4) {
   const measures = [];
   let cursor = 0;
 
-  function append(event, length) {
-    const total = length;
+  function append(sounding, length) {
     while (length > 0) {
       const measure = Math.floor(cursor / measureSize);
       const offset = cursor % measureSize;
       const room = measureSize - offset;
-      const measureRest = event === null && offset === 0 && length >= measureSize;
+      const measureRest = !sounding.length && offset === 0 && length >= measureSize;
       const beatOffset = offset % divisions;
       const middleBar = beats === 4 && offset > 0 && offset < halfBar && offset + length > halfBar;
 
@@ -778,32 +795,41 @@ function buildMeasures(events, beats, minMeasures = 0, divisions = 4) {
 
       const [size, type, dots, tuplet] = chosen;
       if (!measures[measure]) measures[measure] = [];
-      measures[measure].push({
+      for (const [index, event] of (sounding.length ? sounding : [null]).entries()) {
+        const attack = event?.start === cursor;
+        measures[measure].push({
         id: event?.id ?? null,
         midi: event?.midi ?? null,
         sourceIndex: event?.sourceIndex,
         tab: event?.tab ?? null,
         accidental: event?.accidental ?? '',
-        dynamic: event !== null && length === total ? (event.dynamic ?? '') : '',
-        articulation: event !== null && length === total ? (event.articulation ?? '') : '',
+        dynamic: attack ? (event.dynamic ?? '') : '',
+        articulation: attack ? (event.articulation ?? '') : '',
         tick: cursor,
+        chord: index > 0,
         size, type, dots,
         tuplet: tuplet ? 3 : 0,
         measureRest,
-        tieStop: event !== null && length < total,
-        tieStart: event !== null && length > size
-      });
+        tieStop: event !== null && cursor > event.start,
+        tieStart: event !== null && cursor + size < event.start + event.length
+        });
+      }
       length -= size;
       cursor += size;
     }
   }
 
-  for (const event of events) {
-    if (event.start > cursor) append(null, event.start - cursor);
-    append(event, event.length);
+  let next = 0;
+  let sounding = [];
+  while (next < events.length || sounding.length) {
+    sounding = sounding.filter(note => note.start + note.length > cursor);
+    while (events[next]?.start === cursor) sounding.push(events[next++]);
+    const end = Math.min(events[next]?.start ?? Infinity, ...sounding.map(note => note.start + note.length));
+    if (!Number.isFinite(end)) break;
+    append(sounding, end - cursor);
   }
-  if (cursor % measureSize) append(null, measureSize - cursor % measureSize);
-  while (measures.length < minMeasures) append(null, measureSize);
+  if (cursor % measureSize) append([], measureSize - cursor % measureSize);
+  while (measures.length < minMeasures) append([], measureSize);
   return measures;
 }
 
@@ -819,13 +845,14 @@ function scoreFromEvents(rawEvents, { bpm = 100, transpose = 0, clef = 'auto', b
     .slice()
     .sort((a, b) => a.start - b.start || String(a.id ?? '').localeCompare(String(b.id ?? '')));
   const events = [];
-  let next = 0;
   let previousPosition = null;
+  const stringEnds = new Map();
   for (let i = 0; i < ordered.length; i++) {
     const item = ordered[i];
-    const start = Math.max(next, item.start);
+    const start = item.start;
     const midi = Math.min(127, Math.max(0, item.midi + transpose));
-    const tab = tuning ? tabPosition(midi, tuning, previousPosition, item.string) : null;
+    for (const [string, end] of stringEnds) if (end <= start) stringEnds.delete(string);
+    const tab = tuning ? tabPosition(midi, tuning, previousPosition, item.string, stringEnds) : null;
     events.push({
       id: item.id ?? i + 1,
       midi,
@@ -839,8 +866,10 @@ function scoreFromEvents(rawEvents, { bpm = 100, transpose = 0, clef = 'auto', b
       articulation: item.articulation ?? '',
       tab
     });
-    if (tab) previousPosition = tab;
-    next = start + item.length;
+    if (tab) {
+      previousPosition = tab;
+      stringEnds.set(tab.string, start + item.length);
+    }
   }
   const selectedClef = clef === 'auto' ? (events.length && events.reduce((total, note) => total + note.midi, 0) < events.length * 55 ? 'F' : 'G') : clef;
   const measures = buildMeasures(events, beats, minMeasures, divisions);
@@ -940,10 +969,13 @@ function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds =
   return score.measures.map((notes, index) => {
     const tempo = includeTempo ? `<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${score.bpm}</per-minute></metronome></direction-type><sound tempo="${score.bpm}"/></direction>` : '';
     const setup = index ? '' : `<attributes><divisions>${divisions}</divisions>${key}<time><beats>${score.beats}</beats><beat-type>4</beat-type></time>${clef}${staffDetails}</attributes>${tempo}`;
-    const beams = beamMarkup(notes, divisions);
-    const tuplets = tupletFlags(notes);
+    const anchors = notes.filter(note => !note.chord);
+    const beams = beamMarkup(anchors, divisions);
+    const tuplets = tupletFlags(anchors);
+    let anchor = -1;
     const measureAccidentals = new Map();
-    const contents = notes.map((note, i) => {
+    const contents = notes.map(note => {
+      if (!note.chord) anchor++;
       const dynamicDir = note.dynamic ? `<direction placement="below"><direction-type><dynamics><${note.dynamic}/></dynamics></direction-type></direction>\n` : '';
       let accidentalTag = '';
       const pitch = note.midi === null ? (note.measureRest ? '<rest measure="yes"/>' : '<rest/>') : (() => {
@@ -961,7 +993,7 @@ function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds =
       const ties = [note.tieStop ? 'stop' : '', note.tieStart ? 'start' : ''].filter(Boolean);
       const technical = note.tab ? `<technical><string>${note.tab.string}</string><fret>${note.tab.fret}</fret></technical>` : '';
       const artic = note.articulation ? `<articulations><${note.articulation}/></articulations>` : '';
-      const tupletNotation = tuplets[i] === 'start' ? '<tuplet type="start" bracket="yes"/>' : tuplets[i] === 'stop' ? '<tuplet type="stop"/>' : '';
+      const tupletNotation = note.chord ? '' : tuplets[anchor] === 'start' ? '<tuplet type="start" bracket="yes"/>' : tuplets[anchor] === 'stop' ? '<tuplet type="stop"/>' : '';
       const notation = ties.map(type => `<tied type="${type}"/>`).join('') + tupletNotation + technical + artic;
       const type = note.measureRest ? '' : `<type>${note.type}</type>${'<dot/>'.repeat(note.dots)}`;
       const timeMod = note.tuplet ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : '';
@@ -972,7 +1004,7 @@ function partMeasuresXML(score, includeTempo = true, partIndex = 0, includeIds =
         segCounts.set(keyId, seg + 1);
         idAttr = ` id="cn_p${partIndex}_e${xmlSafeId(keyId)}_s${seg}"`;
       }
-      return `${dynamicDir}<note${idAttr}>${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${accidentalTag}${timeMod}${beams[i]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
+      return `${dynamicDir}<note${idAttr}>${note.chord ? '<chord/>' : ''}${pitch}<duration>${note.size}</duration>${ties.map(type => `<tie type="${type}"/>`).join('')}${type}${accidentalTag}${timeMod}${note.chord ? '' : beams[anchor]}${notation ? `<notations>${notation}</notations>` : ''}</note>`;
     }).join('\n');
     const finish = index === score.measures.length - 1 ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '';
     return `<measure number="${index + 1}">${setup}\n${contents}\n${finish}</measure>`;
@@ -1010,6 +1042,141 @@ function multiPartMusicXML(parts, { title = 'Untitled project', composer = '', i
 }
 
 function labelNote(midi) { return noteName(midi); }
+
+// A deliberately conservative, real-time-friendly spectrum model for one clear instrument.
+// Windowed peaks represent fundamentals and their overtones. Take the strongest lower
+// fundamentals first, discount their overtone peaks, then look for additional pitches.
+const chordFrameSize = 2048;
+const chordFftSize = 4096;
+const chordNoteCount = 4;
+
+function chordSpectrum() {
+  const real = new Float64Array(chordFftSize);
+  const imag = new Float64Array(chordFftSize);
+  const power = new Float64Array(chordFftSize / 2);
+  const reverse = new Uint16Array(chordFftSize);
+  const cos = new Float64Array(chordFftSize / 2);
+  const sin = new Float64Array(chordFftSize / 2);
+  const window = Float64Array.from({ length: chordFrameSize }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (chordFrameSize - 1)));
+  for (let i = 1; i < reverse.length; i++) reverse[i] = (reverse[i >> 1] >> 1) | ((i & 1) * (chordFftSize / 2));
+  for (let i = 0; i < cos.length; i++) {
+    cos[i] = Math.cos(2 * Math.PI * i / chordFftSize);
+    sin[i] = -Math.sin(2 * Math.PI * i / chordFftSize);
+  }
+  return (samples, center, stride) => {
+    real.fill(0);
+    imag.fill(0);
+    for (let i = 0; i < window.length; i++) {
+      const first = center + (i - chordFrameSize / 2) * stride;
+      let sum = 0;
+      for (let j = 0; j < stride; j++) sum += samples[first + j] ?? 0;
+      real[reverse[i]] = sum * window[i] / stride;
+    }
+    for (let batch = 2; batch <= chordFftSize; batch *= 2) {
+      const half = batch / 2, step = chordFftSize / batch;
+      for (let start = 0; start < chordFftSize; start += batch) {
+        for (let i = 0; i < half; i++) {
+          const left = start + i, right = left + half, angle = i * step;
+          const r = real[right] * cos[angle] - imag[right] * sin[angle];
+          const q = real[right] * sin[angle] + imag[right] * cos[angle];
+          real[right] = real[left] - r;
+          imag[right] = imag[left] - q;
+          real[left] += r;
+          imag[left] += q;
+        }
+      }
+    }
+    for (let i = 0; i < power.length; i++) power[i] = Math.sqrt(real[i] ** 2 + imag[i] ** 2);
+    return power;
+  };
+}
+
+function pitchesInSpectrum(power, binHz) {
+  const peaks = [];
+  let mean = 0, largest = 0;
+  const first = Math.ceil(65 / binHz), last = Math.min(power.length - 1, Math.floor(3000 / binHz));
+  for (let i = first; i < last; i++) {
+    const value = power[i];
+    mean += value;
+    largest = Math.max(largest, value);
+    if (value <= power[i - 1] || value < power[i + 1]) continue;
+    const curve = power[i - 1] - 2 * value + power[i + 1];
+    const offset = curve ? .5 * (power[i - 1] - power[i + 1]) / curve : 0;
+    const hz = (i + offset) * binHz;
+    const exactMidi = 69 + 12 * Math.log2(hz / 440);
+    peaks.push({ hz, value, exactMidi, midi: Math.round(exactMidi) });
+  }
+  const floor = Math.max(.65, largest * .082, 5.5 * mean / Math.max(1, last - first));
+  const candidates = peaks.filter(peak => peak.value >= floor && peak.midi >= 40 && peak.midi <= 88 && Math.abs(peak.exactMidi - peak.midi) <= .31);
+  const selected = [];
+  for (const peak of candidates) {
+    if (selected.some(note => note.midi === peak.midi)) continue;
+    const parent = selected.find(note => {
+      const ratio = peak.hz / note.hz;
+      const harmonic = Math.round(ratio);
+      return harmonic >= 2 && harmonic <= 10 && Math.abs(ratio / harmonic - 1) < .022;
+    });
+    if (parent && peak.value < parent.value * (Math.round(peak.hz / parent.hz) === 2 ? .82 : .67)) continue;
+    selected.push(peak);
+  }
+  return selected.sort((a, b) => b.value - a.value).slice(0, chordNoteCount);
+}
+
+async function detectChords(samples, rate, { onProgress = () => {}, cancelled = () => false } = {}) {
+  if (!Number.isFinite(rate) || rate < 8000 || rate > 192000 || !samples.length) throw new Error('No usable audio was decoded.');
+  if (samples.length > rate * 300) throw new Error('Choose an audio clip of five minutes or less.');
+  const spectrum = chordSpectrum();
+  const stride = Math.max(1, Math.floor(rate / 8200));
+  const hop = Math.round(rate * .035);
+  const binHz = rate / stride / chordFftSize;
+  const active = new Map(), notes = [];
+  const clipDuration = samples.length / rate;
+  let peakVolume = 0;
+  function closeNote(note) {
+    if (note.frames >= 3 && note.end - note.start >= .075) notes.push(note);
+  }
+  for (let center = 0, frame = 0; center < samples.length; center += hop, frame++) {
+    if (frame % 24 === 0) {
+      if (cancelled()) return [];
+      onProgress(center / samples.length);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    const time = center / rate;
+    let energy = 0, points = 0;
+    for (let i = Math.max(0, center - Math.floor(hop / 2)); i < Math.min(samples.length, center + hop / 2); i += stride) {
+      energy += samples[i] ** 2;
+      points++;
+    }
+    const volume = Math.sqrt(energy / Math.max(1, points));
+    peakVolume = Math.max(peakVolume, volume);
+    const peaks = volume >= Math.max(.002, peakVolume * .075) ? pitchesInSpectrum(spectrum(samples, center, stride), binHz) : [];
+    const present = new Set(peaks.map(peak => peak.midi));
+    for (const [midi, note] of active) {
+      if (!present.has(midi) && frame - note.last >= 2) {
+        closeNote(note);
+        active.delete(midi);
+      }
+    }
+    for (const { midi } of peaks) {
+      const note = active.get(midi) ?? { midi, start: Math.max(0, time - hop / rate / 2), accent: 0, frames: 0 };
+      if (note.frames < 3) note.accent = Math.max(note.accent, volume);
+      note.end = Math.min(clipDuration, time + hop / rate / 2);
+      note.frames++;
+      note.last = frame;
+      active.set(midi, note);
+    }
+  }
+  for (const note of active.values()) closeNote(note);
+  notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
+  // Quantization treats notes arriving within one analysis hop as a shared attack.
+  let onset = -1;
+  for (const note of notes) {
+    if (note.start - onset <= .049) note.start = onset;
+    else onset = note.start;
+  }
+  onProgress(1);
+  return notes.map(({ midi, start, end, accent }) => ({ midi, start, end, accent: accent / peakVolume }));
+}
 
 const studioDivisions = 12;
 
@@ -1081,7 +1248,8 @@ function createTrack(overrides = {}) {
     events: Array.isArray(overrides.events) ? overrides.events.map(cloneEvent) : [],
     detectedNotes: Array.isArray(overrides.detectedNotes) ? overrides.detectedNotes.map(n => ({ ...n })) : [],
     origin: Number.isFinite(overrides.origin) ? overrides.origin : 0,
-    rhythm: overrides.rhythm ? { ...overrides.rhythm } : {}
+    rhythm: overrides.rhythm ? { ...overrides.rhythm } : {},
+    analysisMode: overrides.analysisMode === 'chords' ? 'chords' : 'melody'
   };
 }
 
@@ -1117,8 +1285,8 @@ function cloneEvent(event) {
     length: Math.max(1, Math.round(event.length)),
     string: event.string ?? null,
     accidental: ['sharp', 'flat', 'natural'].includes(event.accidental) ? event.accidental : '',
-    dynamic: event.dynamic ?? '',
-    articulation: event.articulation ?? ''
+    dynamic: dynamicChoices.some(choice => choice.id === event.dynamic) ? event.dynamic : '',
+    articulation: articulationChoices.some(choice => choice.id === event.articulation) ? event.articulation : ''
   };
 }
 
@@ -1128,28 +1296,32 @@ function normalizeEvents(events) {
     .map(cloneEvent)
     .sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
   const clean = [];
+  const byPitch = new Map();
   for (const ev of sorted) {
-    const prev = clean.at(-1);
+    const key = `${ev.midi}:${ev.string ?? ''}`;
+    const previousIndex = byPitch.get(key);
+    const prev = clean[previousIndex];
     if (prev && prev.start + prev.length > ev.start) {
       if (prev.start === ev.start) {
-        clean[clean.length - 1] = ev;
+        clean[previousIndex] = ev;
         continue;
       }
       prev.length = Math.max(1, ev.start - prev.start);
     }
+    byPitch.set(key, clean.length);
     clean.push(ev);
   }
   return clean;
 }
 
-function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[0]?.start ?? 0, divisions = studioDivisions } = {}) {
+function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[0]?.start ?? 0, divisions = studioDivisions, polyphonic = false } = {}) {
   const quantum = 60 / bpm / (divisions / grid);
   const tick = time => Math.max(0, Math.round((time - origin) / quantum) * grid);
   const events = [];
   let next = 0;
   for (const note of notes) {
     if (!Number.isInteger(note.midi) || !Number.isFinite(note.start) || !Number.isFinite(note.end) || note.end <= note.start) continue;
-    const start = Math.max(next, tick(note.start));
+    const start = polyphonic ? tick(note.start) : Math.max(next, tick(note.start));
     const end = Math.max(start + grid, tick(note.end));
     events.push({
       id: makeId('ev'),
@@ -1163,11 +1335,12 @@ function eventsFromDetected(notes, { bpm = 100, grid = 6, origin = notes[0]?.sta
     });
     next = end;
   }
-  return events;
+  return normalizeEvents(events);
 }
 
-function insertEvent(events, { midi, start, length = 12, string = null, accidental = '', dynamic = '', articulation = '' }) {
+function insertEvent(events, { midi, start, length = 12, string = null, accidental = '', dynamic = '', articulation = '' }, { overlap = false } = {}) {
   const created = cloneEvent({ id: makeId('ev'), midi, start, length, string, accidental, dynamic, articulation });
+  if (overlap) return { events: normalizeEvents([...events, created]), created };
   const end = created.start + created.length;
   const adjusted = [];
   for (const raw of events) {
@@ -1222,10 +1395,7 @@ function deleteEvent(events, id) {
 function shiftEvent(events, id, deltaTicks) {
   const target = events.find(ev => ev.id === id);
   if (!target) return events.map(cloneEvent);
-  const newStart = Math.max(0, target.start + deltaTicks);
-  const without = events.filter(ev => ev.id !== id);
-  const { events: updated } = insertEvent(without, { ...target, start: newStart });
-  return updated.map(ev => (ev.start === newStart && ev.midi === target.midi && ev.length === target.length ? { ...ev, id: target.id } : ev));
+  return updateEvent(events, id, { start: Math.max(0, target.start + deltaTicks) });
 }
 
 function duplicateEvent(events, id) {
@@ -1239,35 +1409,31 @@ function duplicateEvent(events, id) {
     accidental: target.accidental,
     dynamic: target.dynamic,
     articulation: target.articulation
-  });
+  }, { overlap: true });
 }
 
 function scaleEventsRhythm(events, factor) {
   if (!Number.isFinite(factor) || factor <= 0) return events.map(cloneEvent);
   const scaled = [];
-  let next = 0;
   const ordered = events.map(cloneEvent).sort((a, b) => a.start - b.start);
   for (const ev of ordered) {
-    const start = Math.max(next, Math.round(ev.start * factor));
+    const start = Math.round(ev.start * factor);
     const length = Math.max(2, Math.round(ev.length * factor));
     scaled.push({ ...ev, start, length });
-    next = start + length;
   }
-  return scaled;
+  return normalizeEvents(scaled);
 }
 
 function quantizeEvents(events, grid) {
   if (![2, 3, 4, 6, 8, 12].includes(grid)) return events.map(cloneEvent);
   const quantized = [];
-  let next = 0;
   const ordered = events.map(cloneEvent).sort((a, b) => a.start - b.start);
   for (const ev of ordered) {
-    const start = Math.max(next, Math.round(ev.start / grid) * grid);
+    const start = Math.round(ev.start / grid) * grid;
     const length = Math.max(grid, Math.round(ev.length / grid) * grid);
     quantized.push({ ...ev, start, length });
-    next = start + length;
   }
-  return quantized;
+  return normalizeEvents(quantized);
 }
 
 function transposeEvents(events, semitones) {
@@ -1296,7 +1462,8 @@ function serializeWorkspace(state) {
         events: track.events,
         detectedNotes: track.detectedNotes,
         origin: track.origin,
-        rhythm: track.rhythm
+        rhythm: track.rhythm,
+        analysisMode: track.analysisMode
       }))
     }))
   }, null, 2);
@@ -1401,6 +1568,7 @@ const el = id => document.getElementById(id);
 const storageKey = 'cecilia_melody_sketch_v2';
 const appTitle = document.title;
 const notesPerPage = 40;
+if (location.pathname === '/composer.html' && /https?:/.test(location.protocol)) el('back-to-tuner').href = '/';
 
 let workspace = loadWorkspace();
 const recordings = new Map(); // trackId -> { samples: Float32Array, sampleRate: number, origin: number }
@@ -1416,6 +1584,55 @@ let toolMode = 'select'; // 'select' | 'add' | 'erase'
 let activeDuration = 12; // quarter note default (divisions = 12)
 let activeAccidental = ''; // '' | 'sharp' | 'flat' | 'natural'
 let selectedEventId = null;
+let analysisTarget = null;
+const entryCursor = new Map();
+
+function stepTick(track) {
+  return entryCursor.get(track.id) ?? track.events.reduce((end, note) => Math.max(end, note.start + note.length), 0);
+}
+
+function syncEntryPosition() {
+  const track = currentTrack();
+  const { beats } = resolveProjectSettings(currentProject());
+  const tick = stepTick(track);
+  const span = beats * studioDivisions;
+  el('entry-position').textContent = `Measure ${Math.floor(tick / span) + 1}, beat ${Number((1 + tick % span / studioDivisions).toFixed(2))}`;
+}
+
+function enterPitch(letter, overlap = false) {
+  const project = currentProject(), track = currentTrack();
+  const selected = track.events.find(note => note.id === selectedEventId);
+  const start = overlap && selected ? selected.start : stepTick(track);
+  const span = resolveProjectSettings(project).beats * studioDivisions;
+  if (letter) {
+    const step = Number(el('entry-octave').value) * 7 + 'CDEFGAB'.indexOf(letter);
+    const score = activeScores.get(track.id);
+    const written = diatonicMidi(step, activeAccidental ? null : score?.key) + (activeAccidental === 'sharp' ? 1 : activeAccidental === 'flat' ? -1 : 0);
+    const event = insertEvent(track.events, { midi: written - track.transpose, start,
+      length: overlap && selected ? selected.length : activeDuration, accidental: activeAccidental }, { overlap: true });
+    pushUndo();
+    track.events = event.events;
+    selectedEventId = event.created.id;
+    previewTone(written, track.instrument);
+  } else {
+    pushUndo();
+    track.minMeasures = Math.max(track.minMeasures, Math.ceil((start + activeDuration) / span));
+    selectedEventId = null;
+  }
+  if (!overlap || !selected) entryCursor.set(track.id, start + activeDuration);
+  saveAndRender();
+}
+
+for (const letter of 'CDEFGAB') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = letter;
+  button.setAttribute('aria-label', `Insert ${letter}`);
+  button.title = 'Shift adds to the selected chord';
+  button.addEventListener('click', event => enterPitch(letter, event.shiftKey));
+  el('entry-notes').append(button);
+}
+el('entry-rest').addEventListener('click', () => enterPitch(''));
 
 // Populate static dropdowns, accidental palette & duration palette
 for (const key of keyChoices) el('key').add(new Option(key.name, key.id));
@@ -1516,7 +1733,7 @@ function status(message, error = false) {
 }
 
 function setBusy(value) {
-  for (const id of ['file', 'demo', 'retranscribe', 'clear-track']) el(id).disabled = value;
+  for (const id of ['file', 'demo', 'retranscribe', 'clear-track', 'listen-mode']) el(id).disabled = value;
   el('record').disabled = value && !active?.recorder;
 }
 
@@ -2030,6 +2247,7 @@ function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
       selectedEventId = info.ev.id;
 
       if (!moved) {
+        entryCursor.set(info.track.id, info.ev.start);
         if (durationChoices.some(d => d.size === info.ev.length)) {
           activeDuration = info.ev.length;
           syncDurationButtons();
@@ -2039,6 +2257,7 @@ function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
         else {
           updateNoteInspector(info.score, info.track);
           syncSelectedHighlights();
+          syncEntryPosition();
         }
         return;
       }
@@ -2150,9 +2369,10 @@ function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
       length: activeDuration,
       string: preferredString,
       accidental
-    });
+    }, { overlap: event.shiftKey });
     track.events = updated;
     selectedEventId = created.id;
+    entryCursor.set(track.id, startTick + activeDuration);
     previewTone(midi, track.instrument);
     saveAndRender();
   });
@@ -2280,6 +2500,7 @@ function render() {
   ].join(' · ');
 
   updateScoreHint();
+  syncEntryPosition();
   updateNoteInspector(score, track);
   renderEventTable(score, track);
   refreshPaper();
@@ -2560,17 +2781,22 @@ async function startPlayback(mode = 'score') {
 async function analyze(samples, rate, request) {
   el('progress').hidden = false;
   el('progress').value = 0;
-  status('Finding notes…');
-  const found = await detectMelody(samples, rate, {
+  const target = analysisTarget;
+  const polyphonic = target?.mode === 'chords';
+  status(polyphonic ? 'Finding simultaneous notes…' : 'Finding notes…');
+  const found = await (polyphonic ? detectChords : detectMelody)(samples, rate, {
     onProgress: value => { if (request === version) el('progress').value = value; },
     cancelled: () => request !== version
   });
   if (request !== version) return;
-  const project = currentProject();
-  const track = currentTrack();
+  const project = workspace.projects.find(item => item.id === target?.projectId);
+  const track = project?.tracks.find(item => item.id === target?.trackId);
+  if (!track) { status('The recording’s target track was removed.'); return; }
+  if (!found.length) { status('No stable notes found. Try a clearer recording.'); return; }
   pushUndo();
-  const est = estimateRhythm(found);
+  const est = estimateRhythm(found.filter((note, index) => index === 0 || note.start !== found[index - 1].start));
   track.detectedNotes = found;
+  track.analysisMode = polyphonic ? 'chords' : 'melody';
   track.origin = found[0]?.start ?? 0;
   track.rhythm = est;
   recordings.set(track.id, { samples: new Float32Array(samples), sampleRate: rate, origin: track.origin });
@@ -2579,12 +2805,11 @@ async function analyze(samples, rate, request) {
   if (project.tempoAuto && est.bpm) project.bpm = est.bpm;
   if (project.meterAuto && est.beats) project.beats = est.beats;
 
-  track.events = eventsFromDetected(found, { bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions });
+  track.events = eventsFromDetected(found, { bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions, polyphonic });
+  entryCursor.delete(track.id);
   selectedEventId = null;
   saveAndRender();
-  status(found.length
-    ? `Transcribed ${found.length} notes into "${track.name}". Click any note on the engraved score to edit, or use "Compare (Orig + Score)".`
-    : 'No stable notes found. Try a clearer, slower melody.');
+  status(`Transcribed ${found.length} notes into “${track.name}”. Click a note in the score to edit it.`);
 }
 
 function turnStart() {
@@ -2592,6 +2817,7 @@ function turnStart() {
   paperRequest++;
   el('progress').hidden = true;
   setBusy(true);
+  analysisTarget = { projectId: currentProject().id, trackId: currentTrack().id, mode: el('listen-mode').value };
   return ++version;
 }
 
@@ -2632,7 +2858,7 @@ function releaseRecording() {
   clearInterval(active.timer);
   active.stream?.getTracks().forEach(track => track.stop());
   active = null;
-  el('record').textContent = 'Record melody';
+  el('record').textContent = 'Record audio';
   el('record').classList.remove('recording');
 }
 
@@ -2830,7 +3056,7 @@ el('retranscribe').addEventListener('click', () => {
   if (!track.detectedNotes.length) return;
   pushUndo();
   const resolved = resolveProjectSettings(project);
-  track.events = eventsFromDetected(track.detectedNotes, { bpm: resolved.bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions });
+  track.events = eventsFromDetected(track.detectedNotes, { bpm: resolved.bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions, polyphonic: track.analysisMode === 'chords' });
   selectedEventId = null;
   status(`Re-quantized "${track.name}" at ${resolved.bpm} BPM.`);
   saveAndRender();
@@ -3051,6 +3277,11 @@ window.addEventListener('keydown', event => {
     applyUndo(true);
     return;
   }
+  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.repeat && event.target.closest('#result') && /^[A-G]$/i.test(event.key)) {
+    event.preventDefault();
+    enterPitch(event.key.toUpperCase(), event.shiftKey);
+    return;
+  }
   if (!selectedEventId) return;
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault();
@@ -3081,19 +3312,40 @@ for (const [name, direction] of [['previous', -1], ['next', 1]]) {
   el(`paper-${name}`).addEventListener('click', () => { if (engraved) { paperPage += direction; showPaperPage(); } });
 }
 
-window.addEventListener('pagehide', () => { version++; releaseRecording(); stopPlayback(); finish(version); });
+window.addEventListener('pagehide', () => {
+  version++;
+  releaseRecording();
+  stopPlayback();
+  previewCtx?.close().catch(() => {});
+  previewCtx = null;
+  finish(version);
+});
+
+el('open-write').addEventListener('click', () => {
+  el('result-title').focus({ preventScroll: true });
+  el('result').scrollIntoView({ block: 'start' });
+});
+el('open-capture').addEventListener('click', () => {
+  const panel = el('capture-panel');
+  panel.hidden = !panel.hidden;
+  el('open-capture').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) el('listen-mode').focus();
+});
+el('listen-mode').addEventListener('change', () => { el('chords-hint').hidden = el('listen-mode').value !== 'chords'; });
 
 el('demo').addEventListener('click', async () => {
   const request = turnStart();
   const rate = 24000;
   const samples = new Float32Array(rate * 4);
-  const examples = [[60, 0.13, 0.48], [64, 0.63, 0.47], [67, 1.13, 0.47], [64, 1.88, 0.23], [66, 2.13, 0.94]];
+  const examples = analysisTarget.mode === 'chords'
+    ? [[60,.15,.65],[64,.15,.65],[67,.15,.65],[62,1,.65],[65,1,.65],[69,1,.65],[59,1.85,.65],[62,1.85,.65],[67,1.85,.65]]
+    : [[60, 0.13, 0.48], [64, 0.63, 0.47], [67, 1.13, 0.47], [64, 1.88, 0.23], [66, 2.13, 0.94]];
   for (const [midi, start, length] of examples) {
     const hz = 440 * 2 ** ((midi - 69) / 12);
     for (let i = 0; i < Math.floor(length * rate); i++) {
       const time = i / rate;
       const env = Math.min(1, time * 120, (length - time) * 160);
-      samples[Math.round(start * rate) + i] = env * (Math.sin(2 * Math.PI * hz * time) * 0.25 + Math.sin(4 * Math.PI * hz * time) * 0.06);
+      samples[Math.round(start * rate) + i] += env * (Math.sin(2 * Math.PI * hz * time) * 0.2 + Math.sin(4 * Math.PI * hz * time) * 0.045);
     }
   }
   try { await analyze(samples, rate, request); }

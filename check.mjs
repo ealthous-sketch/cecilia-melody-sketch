@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { detectMelody, multiPartMusicXML, musicXML, recordingLimit, scoreFromEvents, scoreMelody, writtenPitch } from './engine.mjs';
+import { detectChords } from './chords.mjs';
 import { diatonicMidi, estimateKey, estimateRhythm, keyChoices, tabPosition, tabTunings } from './arrangement.mjs';
 import {
   createProject, createTrack, deleteEvent, deserializeWorkspace, duplicateEvent,
@@ -188,4 +189,22 @@ assert.deepEqual(estimateRhythm(longNotes), { bpm: 120, beats: 3 });
 const longScore = scoreMelody(longNotes, { bpm: 120 });
 assert.equal(longScore.measures.length, 150);
 assert.ok(longScore.events.at(-1).time > 299);
-console.log('Transcription, five-minute audio, tempo/meter, key spelling, tablature, ties, accidentals, triplets, multi-track projects and MusicXML passed.');
+const chordGroups = [[60, 64, 67], [57, 60, 64, 67], [52, 55, 59], [64]];
+for (const rate of [24000, 48000]) {
+  const audio = melody(rate, chordGroups.flatMap((pitches, i) => pitches.map(midi => [midi, .14 + .9 * i, .63, .65])), 4);
+  const found = await detectChords(audio, rate);
+  assert.deepEqual(found.map(note => note.midi), chordGroups.flat());
+  assert.equal(new Set(found.map(note => note.start)).size, chordGroups.length);
+  const events = eventsFromDetected(found, { bpm: 120, polyphonic: true });
+  assert.equal(events[0].start, events[2].start);
+  const score = scoreFromEvents(events, { bpm: 120, divisions: studioDivisions, format: 'guitar' });
+  assert.equal(new Set(score.events.slice(0, 3).map(event => event.tab?.string)).size, 3);
+  assert.match(musicXML(score), /<chord\/><pitch>/);
+  assert.ok(score.measures.every(measure => measure.filter(note => !note.chord).reduce((total, note) => total + note.size, 0) === 48));
+}
+assert.deepEqual(await detectChords(new Float32Array(24000), 24000), []);
+assert.deepEqual(await detectChords(melody(24000, [], 2, .016), 24000), []);
+const overlapping = scoreFromEvents([{ id: 'tone-a', midi: 60, start: 0, length: 18 }, { id: 'tone-b', midi: 64, start: 6, length: 6 }], { bpm: 120, divisions: studioDivisions });
+assert.ok(overlapping.measures[0].some(note => note.id === 'tone-a' && note.tieStop));
+assert.ok(overlapping.measures[0].some(note => note.id === 'tone-b' && note.chord));
+console.log('Single notes, five-minute audio, chord detection and engraving, TAB strings, rhythm, projects and MusicXML passed.');

@@ -1,4 +1,5 @@
 import { detectMelody, labelNote, multiPartMusicXML, musicXML, recordingLimit, scoreFromEvents, writtenPitch } from './engine.mjs';
+import { detectChords } from './chords.mjs';
 import { diatonicMidi, estimateKey, estimateRhythm, keyChoices, maxFret } from './arrangement.mjs';
 import {
   accidentalChoices, articulationChoices, createProject, createTrack, deleteEvent,
@@ -11,6 +12,7 @@ const el = id => document.getElementById(id);
 const storageKey = 'cecilia_melody_sketch_v2';
 const appTitle = document.title;
 const notesPerPage = 40;
+if (location.pathname === '/composer.html' && /https?:/.test(location.protocol)) el('back-to-tuner').href = '/';
 
 let workspace = loadWorkspace();
 const recordings = new Map(); // trackId -> { samples: Float32Array, sampleRate: number, origin: number }
@@ -26,6 +28,55 @@ let toolMode = 'select'; // 'select' | 'add' | 'erase'
 let activeDuration = 12; // quarter note default (divisions = 12)
 let activeAccidental = ''; // '' | 'sharp' | 'flat' | 'natural'
 let selectedEventId = null;
+let analysisTarget = null;
+const entryCursor = new Map();
+
+function stepTick(track) {
+  return entryCursor.get(track.id) ?? track.events.reduce((end, note) => Math.max(end, note.start + note.length), 0);
+}
+
+function syncEntryPosition() {
+  const track = currentTrack();
+  const { beats } = resolveProjectSettings(currentProject());
+  const tick = stepTick(track);
+  const span = beats * studioDivisions;
+  el('entry-position').textContent = `Measure ${Math.floor(tick / span) + 1}, beat ${Number((1 + tick % span / studioDivisions).toFixed(2))}`;
+}
+
+function enterPitch(letter, overlap = false) {
+  const project = currentProject(), track = currentTrack();
+  const selected = track.events.find(note => note.id === selectedEventId);
+  const start = overlap && selected ? selected.start : stepTick(track);
+  const span = resolveProjectSettings(project).beats * studioDivisions;
+  if (letter) {
+    const step = Number(el('entry-octave').value) * 7 + 'CDEFGAB'.indexOf(letter);
+    const score = activeScores.get(track.id);
+    const written = diatonicMidi(step, activeAccidental ? null : score?.key) + (activeAccidental === 'sharp' ? 1 : activeAccidental === 'flat' ? -1 : 0);
+    const event = insertEvent(track.events, { midi: written - track.transpose, start,
+      length: overlap && selected ? selected.length : activeDuration, accidental: activeAccidental }, { overlap: true });
+    pushUndo();
+    track.events = event.events;
+    selectedEventId = event.created.id;
+    previewTone(written, track.instrument);
+  } else {
+    pushUndo();
+    track.minMeasures = Math.max(track.minMeasures, Math.ceil((start + activeDuration) / span));
+    selectedEventId = null;
+  }
+  if (!overlap || !selected) entryCursor.set(track.id, start + activeDuration);
+  saveAndRender();
+}
+
+for (const letter of 'CDEFGAB') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = letter;
+  button.setAttribute('aria-label', `Insert ${letter}`);
+  button.title = 'Shift adds to the selected chord';
+  button.addEventListener('click', event => enterPitch(letter, event.shiftKey));
+  el('entry-notes').append(button);
+}
+el('entry-rest').addEventListener('click', () => enterPitch(''));
 
 // Populate static dropdowns, accidental palette & duration palette
 for (const key of keyChoices) el('key').add(new Option(key.name, key.id));
@@ -126,7 +177,7 @@ function status(message, error = false) {
 }
 
 function setBusy(value) {
-  for (const id of ['file', 'demo', 'retranscribe', 'clear-track']) el(id).disabled = value;
+  for (const id of ['file', 'demo', 'retranscribe', 'clear-track', 'listen-mode']) el(id).disabled = value;
   el('record').disabled = value && !active?.recorder;
 }
 
@@ -640,6 +691,7 @@ function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
       selectedEventId = info.ev.id;
 
       if (!moved) {
+        entryCursor.set(info.track.id, info.ev.start);
         if (durationChoices.some(d => d.size === info.ev.length)) {
           activeDuration = info.ev.length;
           syncDurationButtons();
@@ -649,6 +701,7 @@ function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
         else {
           updateNoteInspector(info.score, info.track);
           syncSelectedHighlights();
+          syncEntryPosition();
         }
         return;
       }
@@ -760,9 +813,10 @@ function wireInteractiveSheet(pageEl, parts, pageMeasureOffset) {
       length: activeDuration,
       string: preferredString,
       accidental
-    });
+    }, { overlap: event.shiftKey });
     track.events = updated;
     selectedEventId = created.id;
+    entryCursor.set(track.id, startTick + activeDuration);
     previewTone(midi, track.instrument);
     saveAndRender();
   });
@@ -890,6 +944,7 @@ function render() {
   ].join(' · ');
 
   updateScoreHint();
+  syncEntryPosition();
   updateNoteInspector(score, track);
   renderEventTable(score, track);
   refreshPaper();
@@ -1170,17 +1225,22 @@ async function startPlayback(mode = 'score') {
 async function analyze(samples, rate, request) {
   el('progress').hidden = false;
   el('progress').value = 0;
-  status('Finding notes…');
-  const found = await detectMelody(samples, rate, {
+  const target = analysisTarget;
+  const polyphonic = target?.mode === 'chords';
+  status(polyphonic ? 'Finding simultaneous notes…' : 'Finding notes…');
+  const found = await (polyphonic ? detectChords : detectMelody)(samples, rate, {
     onProgress: value => { if (request === version) el('progress').value = value; },
     cancelled: () => request !== version
   });
   if (request !== version) return;
-  const project = currentProject();
-  const track = currentTrack();
+  const project = workspace.projects.find(item => item.id === target?.projectId);
+  const track = project?.tracks.find(item => item.id === target?.trackId);
+  if (!track) { status('The recording’s target track was removed.'); return; }
+  if (!found.length) { status('No stable notes found. Try a clearer recording.'); return; }
   pushUndo();
-  const est = estimateRhythm(found);
+  const est = estimateRhythm(found.filter((note, index) => index === 0 || note.start !== found[index - 1].start));
   track.detectedNotes = found;
+  track.analysisMode = polyphonic ? 'chords' : 'melody';
   track.origin = found[0]?.start ?? 0;
   track.rhythm = est;
   recordings.set(track.id, { samples: new Float32Array(samples), sampleRate: rate, origin: track.origin });
@@ -1189,12 +1249,11 @@ async function analyze(samples, rate, request) {
   if (project.tempoAuto && est.bpm) project.bpm = est.bpm;
   if (project.meterAuto && est.beats) project.beats = est.beats;
 
-  track.events = eventsFromDetected(found, { bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions });
+  track.events = eventsFromDetected(found, { bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions, polyphonic });
+  entryCursor.delete(track.id);
   selectedEventId = null;
   saveAndRender();
-  status(found.length
-    ? `Transcribed ${found.length} notes into "${track.name}". Click any note on the engraved score to edit, or use "Compare (Orig + Score)".`
-    : 'No stable notes found. Try a clearer, slower melody.');
+  status(`Transcribed ${found.length} notes into “${track.name}”. Click a note in the score to edit it.`);
 }
 
 function turnStart() {
@@ -1202,6 +1261,7 @@ function turnStart() {
   paperRequest++;
   el('progress').hidden = true;
   setBusy(true);
+  analysisTarget = { projectId: currentProject().id, trackId: currentTrack().id, mode: el('listen-mode').value };
   return ++version;
 }
 
@@ -1242,7 +1302,7 @@ function releaseRecording() {
   clearInterval(active.timer);
   active.stream?.getTracks().forEach(track => track.stop());
   active = null;
-  el('record').textContent = 'Record melody';
+  el('record').textContent = 'Record audio';
   el('record').classList.remove('recording');
 }
 
@@ -1440,7 +1500,7 @@ el('retranscribe').addEventListener('click', () => {
   if (!track.detectedNotes.length) return;
   pushUndo();
   const resolved = resolveProjectSettings(project);
-  track.events = eventsFromDetected(track.detectedNotes, { bpm: resolved.bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions });
+  track.events = eventsFromDetected(track.detectedNotes, { bpm: resolved.bpm, grid: project.grid, origin: track.origin, divisions: studioDivisions, polyphonic: track.analysisMode === 'chords' });
   selectedEventId = null;
   status(`Re-quantized "${track.name}" at ${resolved.bpm} BPM.`);
   saveAndRender();
@@ -1661,6 +1721,11 @@ window.addEventListener('keydown', event => {
     applyUndo(true);
     return;
   }
+  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.repeat && event.target.closest('#result') && /^[A-G]$/i.test(event.key)) {
+    event.preventDefault();
+    enterPitch(event.key.toUpperCase(), event.shiftKey);
+    return;
+  }
   if (!selectedEventId) return;
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault();
@@ -1691,19 +1756,40 @@ for (const [name, direction] of [['previous', -1], ['next', 1]]) {
   el(`paper-${name}`).addEventListener('click', () => { if (engraved) { paperPage += direction; showPaperPage(); } });
 }
 
-window.addEventListener('pagehide', () => { version++; releaseRecording(); stopPlayback(); finish(version); });
+window.addEventListener('pagehide', () => {
+  version++;
+  releaseRecording();
+  stopPlayback();
+  previewCtx?.close().catch(() => {});
+  previewCtx = null;
+  finish(version);
+});
+
+el('open-write').addEventListener('click', () => {
+  el('result-title').focus({ preventScroll: true });
+  el('result').scrollIntoView({ block: 'start' });
+});
+el('open-capture').addEventListener('click', () => {
+  const panel = el('capture-panel');
+  panel.hidden = !panel.hidden;
+  el('open-capture').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) el('listen-mode').focus();
+});
+el('listen-mode').addEventListener('change', () => { el('chords-hint').hidden = el('listen-mode').value !== 'chords'; });
 
 el('demo').addEventListener('click', async () => {
   const request = turnStart();
   const rate = 24000;
   const samples = new Float32Array(rate * 4);
-  const examples = [[60, 0.13, 0.48], [64, 0.63, 0.47], [67, 1.13, 0.47], [64, 1.88, 0.23], [66, 2.13, 0.94]];
+  const examples = analysisTarget.mode === 'chords'
+    ? [[60,.15,.65],[64,.15,.65],[67,.15,.65],[62,1,.65],[65,1,.65],[69,1,.65],[59,1.85,.65],[62,1.85,.65],[67,1.85,.65]]
+    : [[60, 0.13, 0.48], [64, 0.63, 0.47], [67, 1.13, 0.47], [64, 1.88, 0.23], [66, 2.13, 0.94]];
   for (const [midi, start, length] of examples) {
     const hz = 440 * 2 ** ((midi - 69) / 12);
     for (let i = 0; i < Math.floor(length * rate); i++) {
       const time = i / rate;
       const env = Math.min(1, time * 120, (length - time) * 160);
-      samples[Math.round(start * rate) + i] = env * (Math.sin(2 * Math.PI * hz * time) * 0.25 + Math.sin(4 * Math.PI * hz * time) * 0.06);
+      samples[Math.round(start * rate) + i] += env * (Math.sin(2 * Math.PI * hz * time) * 0.2 + Math.sin(4 * Math.PI * hz * time) * 0.045);
     }
   }
   try { await analyze(samples, rate, request); }
